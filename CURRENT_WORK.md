@@ -23,3 +23,5 @@ Pumpout and statewide marine coverage deferred; public DBW redistribution rights
 ## Operating constraints
 
 Owner Mac ~/projects/sailing-go; preserve working tree, credentials, private counters, preferences, private generation, caches, tunnel and binaries. Operational NOAA cache cache/nautical_tiles: SCAMIN-disabled v3, 12499 PNGs, 75173427 bytes; no old-cache rollback; horizontal land-color boundary unresolved, z12 limited, soundings z13–15 accepted. No production install, restart, configuration, publication, tags or release under FINISH alone. Before integration merge confirm no unintended deployment; GPS Map gh-pages publication has been observed and requires separate authorization. Owner normal ./devbuild.sh once and separate module checks where applicable; do not run sailgo.sh without explicit approval. PR #52 is the authoritative exact-head evidence; paired GPS Map PR #63 remains separate.
+
+FINISH version assertions synchronized in activity_test.go after initial release metadata CI detected the fixed semantic/build version expectations; all other activity contract assertions retained. Final exact-head CI in PR #52.
