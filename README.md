@@ -47,7 +47,7 @@ The provider-independent `GET /api/maps/street/{z}/{x}/{y}.png` interface return
 
 ## Public geographic POI API
 
-SailingGo provides bounded, read-only California terrestrial waypoint queries at `/api/poi/status`, `/api/poi/categories` and `/api/poi/bbox` for GPS Map. Dataset availability requires explicit operator configuration; marine categories are not yet available. Optional source-supplied website links require a separately reviewed local enrichment. Source attribution and complete license texts are at `/api/poi/attribution`. GPS Map consumer integration is separate. See [POI API documentation](docs/POI_API.md).
+SailingGo provides bounded, read-only California terrestrial and regional nautical waypoint queries at `/api/poi/status`, `/api/poi/categories` and `/api/poi/bbox` for GPS Map. Dataset availability requires explicit operator configuration; the existing regional marine asset supplies marinas, boat ramps and marine fuel when configured; pumpout is unavailable. Optional source-supplied website links require a separately reviewed local enrichment. Source attribution and complete license texts are at `/api/poi/attribution`. GPS Map consumer integration is separate. See [POI API documentation](docs/POI_API.md).
 
 ## Sign-in and preferences
 
@@ -57,4 +57,4 @@ Launch Sailing Outlook from [Homepage](https://home.themauris.org/). Verified pe
 
 For architecture and contributors, see [ARCHITECTURE.md](ARCHITECTURE.md), [DEVELOPMENT.md](DEVELOPMENT.md), [CURRENT_WORK.md](CURRENT_WORK.md), and [AGENTS.md](AGENTS.md). The README describes user-facing behavior rather than PR status or cache maintenance.
 
-Regional nautical categories are available only in an explicitly isolated development preview; public marine coverage remains unavailable until source rights are resolved.
+Preview and production use the same configured POI service. Activation is separately authorized; see the API and source notices for outstanding source obligations.

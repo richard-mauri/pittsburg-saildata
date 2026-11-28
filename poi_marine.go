@@ -3,14 +3,11 @@ package main
 import (
  "context"
  "crypto/sha256"
- "crypto/subtle"
  "encoding/hex"
  "encoding/json"
  "errors"
  "io"
  "math"
- "net"
- "net/http"
  "os"
  "sort"
  "strings"
@@ -22,9 +19,8 @@ import (
  "pittsburg-saildata/internal/poiweb"
 )
 
-const marinePreviewDigest = "830225558ed19e950e58d577db6fad41a46521c2f3023ee98b4d1c6c31f26fc3"
-const marinePreviewHeader = "X-POI-Local-Preview"
-const marinePreviewNotice = "Regional marine study, September 2026; local preview only. Pumpout coverage unavailable."
+const marineAssetDigest = "830225558ed19e950e58d577db6fad41a46521c2f3023ee98b4d1c6c31f26fc3"
+const marineNotice = "Regional marine facilities, September 2026. Pumpout coverage unavailable."
 type marineRow struct {
  waypoint poigrid.Waypoint
  website string
@@ -32,30 +28,18 @@ type marineRow struct {
 type marineLayer struct {
  rows []marineRow
  counts map[string]int
- addr, token string
 }
 func marineCategory(k string)bool{return k=="marina"||k=="boat_ramp"||k=="marine_fuel"||k=="pumpout"}
 func marineClean(s string,n int)bool{return utf8.ValidString(s)&&strings.TrimSpace(s)!=""&&len(utf16.Encode([]rune(s)))<=n&&strings.IndexFunc(s,unicode.IsControl)<0}
-func marinePreviewConfig(addr, token string)bool{
- host,port,e:=net.SplitHostPort(addr)
- if e!=nil||host!="127.0.0.1"||port==""||port=="0"||len(token)!=64{return false}
- raw,e:=hex.DecodeString(token);return e==nil&&len(raw)==32
-}
-func(m *marineLayer) allowed(r *http.Request)bool{
- host,_,e:=net.SplitHostPort(r.RemoteAddr)
- return e==nil&&host=="127.0.0.1"&&r.Host==m.addr&&r.Header.Get("Origin")==""&&
- len(r.Header.Values(marinePreviewHeader))==1&&subtle.ConstantTimeCompare([]byte(r.Header.Get(marinePreviewHeader)),[]byte(m.token))==1
-}
-func loadMarinePreview(path,addr,token string)(*marineLayer,error){
- if !marinePreviewConfig(addr,token){return nil,errors.New("marine preview requires isolated loopback and capability")}
+func loadMarineLayer(path string)(*marineLayer,error){
  st,e:=os.Lstat(path);if e!=nil||!st.Mode().IsRegular()||st.Size()<=0||st.Size()>8<<20{return nil,errors.New("invalid marine asset")}
  f,e:=os.Open(path);if e!=nil{return nil,e};defer f.Close()
  actual,e:=f.Stat();if e!=nil||!os.SameFile(st,actual){return nil,errors.New("marine asset changed")}
  raw,e:=io.ReadAll(io.LimitReader(f,(8<<20)+1));if e!=nil{return nil,e}
- return decodeMarinePreview(raw,addr,token)
+ return decodeMarineLayer(raw)
 }
-func decodeMarinePreview(raw []byte,addr,token string)(*marineLayer,error){
- sum:=sha256.Sum256(raw);if len(raw)>8<<20||hex.EncodeToString(sum[:])!=marinePreviewDigest||!marinePreviewConfig(addr,token){return nil,errors.New("unreviewed marine asset or preview config")}
+func decodeMarineLayer(raw []byte)(*marineLayer,error){
+ sum:=sha256.Sum256(raw);if len(raw)>8<<20||hex.EncodeToString(sum[:])!=marineAssetDigest{return nil,errors.New("unreviewed marine asset")}
  var a struct{
  Version string `json:"version"`
  Generator string `json:"generator_version"`
@@ -73,7 +57,7 @@ func decodeMarinePreview(raw []byte,addr,token string)(*marineLayer,error){
  } `json:"places"`
  }
  if json.Unmarshal(raw,&a)!=nil||a.Version!="14"||a.Generator!="v32"||a.Updated!="2026-09-25"||len(a.Places)!=774{return nil,errors.New("marine asset metadata mismatch")}
- m:=&marineLayer{counts:map[string]int{},addr:addr,token:token}
+ m:=&marineLayer{counts:map[string]int{}}
  mapping:=map[string]string{"marinas":"marina","launch_ramps":"boat_ramp","fuel_docks":"marine_fuel"}
  seen:=map[string]bool{}
  for _,p:=range a.Places{
@@ -104,8 +88,8 @@ func(m *marineLayer) search(ctx context.Context,q poigrid.Query)([]poiRecord,err
  }
  return out,nil
 }
-func marinePreviewSources()[]poiSource{return []poiSource{
- {"OpenStreetMap contributors","2026-09-25","ODbL-1.0","© OpenStreetMap contributors; regional curated marine study","https://www.openstreetmap.org/copyright"},
- {"California State Parks/DBW","2026-09-25","Redistribution not cleared","California State Parks Division of Boating and Waterways; local study only","https://dbw.parks.ca.gov/ConditionsOfUse"},
- {"Curated marine overrides","2026-09-25","Local study only","Curated coordinate override; no public distribution",""},
+func marineSources()[]poiSource{return []poiSource{
+ {"OpenStreetMap contributors","2026-09-25","ODbL-1.0","© OpenStreetMap contributors; regional curated marine facilities","https://opendatacommons.org/licenses/odbl/1-0/"},
+ {"California State Parks/DBW","2026-09-25","Source terms apply","California State Parks Division of Boating and Waterways","https://dbw.parks.ca.gov/ConditionsOfUse"},
+ {"Curated marine overrides","2026-09-25","Owner-curated","Curated coordinate override",""},
 }}

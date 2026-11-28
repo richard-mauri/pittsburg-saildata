@@ -27,6 +27,7 @@ import (
 
 const (
  poiOrigin = "https://gps.themauris.org"
+ poiCloudflareOrigin = "https://feature-issue-62-poi-browser.sailing-gps-map.pages.dev"
  poiStatusPath = "/api/poi/status"
  poiCategoriesPath = "/api/poi/categories"
  poiBBoxPath = "/api/poi/bbox"
@@ -96,7 +97,7 @@ var poiAttribution = []byte("SailingGo POI API — data attribution and full lic
  "Overture Maps Foundation, Places release 2026-11-18.0. https://docs.overturemaps.org/attribution/\n"+
  "CDLA Permissive 2.0 sources in this generation: Meta, Microsoft, PinMeTo, RenderSEO, DAC, BrightQuery, Birdeye, Uberall, OpenTravel; Overture and Overture-signals carry CDLA metadata. Foursquare: Apache 2.0. AllThePlaces: CC0 1.0.\n"+
  "Foursquare copyright 2024 Foursquare Labs, Inc. All rights reserved (Overture attribution; Overture schema changes 2026-03-18). See full publisher NOTICE below.\n"+
- "SailingGo modifications dated 2026-11-27: selected California points using 2026 Census TIGER/Line state boundary, filtered confidence/status/name/license, mapped categories and encoded waypoint records and index. Source coordinates and identity retained. No endorsement. Optional website links are taken from the same Places release; no live verification. Marine data not included.\n"+
+ "SailingGo modifications dated 2026-11-27: selected California points using 2026 Census TIGER/Line state boundary, filtered confidence/status/name/license, mapped categories and encoded waypoint records and index. Source coordinates and identity retained. No endorsement. Optional website links are taken from the same Places release; no live verification. Terrestrial dataset is separate from the optional regional marine layer.\n"+
  "Boundary reference: https://www.census.gov/geographies/mapping-files/time-series/geo/tiger-line-file.html\n\n"+
  "FOURSQUARE NOTICE\n"+poiFoursquare+"\n\nCDLA PERMISSIVE 2.0\n"+poiCDLA+"\n\nAPACHE 2.0\n"+poiApache+"\n\nCC0 1.0\n"+poiCC0)
 
@@ -147,9 +148,9 @@ func openPOIService(dir string)*poiService{
   sites,e:=poiweb.Load(filepath.Join(filepath.Dir(dir),poiweb.Filename),digest)
   if e!=nil{log.Print("Sailing POI website enrichment disabled: validation failed")}else{p.websites=sites;p.websiteDigest=digest;log.Print("Sailing POI website enrichment validated")}
  }
- if path:=os.Getenv("SAILING_POI_MARINE_PREVIEW_ASSET");path!=""{
-  layer,e:=loadMarinePreview(path,os.Getenv("SAILING_ACTIVITY_TEST_LISTEN"),os.Getenv("SAILING_POI_MARINE_PREVIEW_TOKEN"))
-  if e!=nil{log.Print("Sailing POI marine preview disabled: validation failed")}else{p.marine=layer;log.Print("Sailing POI regional marine preview validated")}
+ if path:=os.Getenv("SAILING_POI_MARINE_ASSET");path!=""{
+  layer,e:=loadMarineLayer(path)
+  if e!=nil{log.Print("Sailing POI marine layer disabled: validation failed")}else{p.marine=layer;log.Print("Sailing POI regional marine layer validated")}
  }
  return p
 }
@@ -177,8 +178,8 @@ func poiError(w http.ResponseWriter,status int,msg string){
 func poiCORS(w http.ResponseWriter,r *http.Request)bool{
  h:=w.Header();h.Add("Vary","Origin")
  origins:=r.Header.Values("Origin")
- if len(origins)>1||(len(origins)==1&&origins[0]!=poiOrigin){poiError(w,403,"origin not allowed");return false}
- if len(origins)==1{h.Set("Access-Control-Allow-Origin",poiOrigin);h.Set("Access-Control-Expose-Headers","ETag, Retry-After")}
+ if len(origins)>1||(len(origins)==1&&origins[0]!=poiOrigin&&origins[0]!=poiCloudflareOrigin){poiError(w,403,"origin not allowed");return false}
+ if len(origins)==1{h.Set("Access-Control-Allow-Origin",origins[0]);h.Set("Access-Control-Expose-Headers","ETag, Retry-After")}
  if r.Method==http.MethodOptions{
   h.Add("Vary","Access-Control-Request-Method");h.Add("Vary","Access-Control-Request-Headers")
   methods:=r.Header.Values("Access-Control-Request-Method")
@@ -225,14 +226,14 @@ type poiStatus struct {
  Notice string `json:"notice"`
 }
 func(p *poiService)status()poiStatus{
- v:=poiStatus{Version:1,Available:p.available(),Coverage:"California terrestrial candidate dataset",RegistryRevision:poiRegistry,CategoryCounts:map[string]int{},Sources:[]poiSource{},AttributionURL:poiAttributionPath,Notice:poiNotice}
+ v:=poiStatus{Version:1,Available:p.available(),Coverage:"California terrestrial dataset",RegistryRevision:poiRegistry,CategoryCounts:map[string]int{},Sources:[]poiSource{},AttributionURL:poiAttributionPath,Notice:poiNotice}
  if v.Available{
   version:=p.manifest.Release+"-"+p.manifest.Mapping+"-"+p.manifest.PayloadSHA256
   if p.websiteDigest!=""{version+="-web-"+p.websiteDigest}
   at:=p.manifest.Created;v.DatasetVersion=&version;v.SnapshotAt=&at
   for k,n:=range p.manifest.Stats.Categories{v.CategoryCounts[k]=n}
   v.Sources=poiSources()
-  if p.marine!=nil{version+="-marine-"+marinePreviewDigest;v.Coverage="California terrestrial and regional marine local study";v.Notice=marinePreviewNotice;for k,n:=range p.marine.counts{v.CategoryCounts[k]=n};v.Sources=append(v.Sources,marinePreviewSources()...)}
+  if p.marine!=nil{version+="-marine-"+marineAssetDigest;v.Coverage="California terrestrial and regional marine facilities";v.Notice=marineNotice;for k,n:=range p.marine.counts{v.CategoryCounts[k]=n};v.Sources=append(v.Sources,marineSources()...)}
  }
  return v
 }
@@ -281,7 +282,6 @@ func(p *poiService)ServeHTTP(w http.ResponseWriter,r *http.Request){
  w.Header().Set("X-Content-Type-Options","nosniff")
  w.Header().Set("Referrer-Policy","no-referrer")
  w.Header().Set("Cache-Control","no-store")
- if p.marine!=nil&&!p.marine.allowed(r){poiError(w,403,"local preview only");return}
  if r.URL.RawPath!=""||r.URL.EscapedPath()!=r.URL.Path{poiError(w,404,"not found");return}
  known:=false;for _,path:=range poiPaths{if r.URL.Path==path{known=true;break}}
  if !known{poiError(w,404,"not found");return}
@@ -301,13 +301,13 @@ func(p *poiService)ServeHTTP(w http.ResponseWriter,r *http.Request){
  if r.Method==http.MethodOptions{w.WriteHeader(204);return}
  if r.URL.Path==poiAttributionPath{
   body:=poiAttribution
-  if p.marine!=nil{body=append(append([]byte(nil),body...),[]byte("\n\nLOCAL MARINE STUDY ONLY (asset 14 / 2026-09-25): © OpenStreetMap contributors, ODbL https://www.openstreetmap.org/copyright ; California State Parks/DBW https://dbw.parks.ca.gov/ConditionsOfUse ; curated override. Public redistribution not cleared. The terrestrial notices above apply to the separate terrestrial layer.\n")...)}
-  poiSend(w,r,body,"text/plain; charset=utf-8",p.marine==nil);return
+  if p.marine!=nil{body=append(append([]byte(nil),body...),[]byte("\n\nREGIONAL MARINE FACILITIES (asset 14 / 2026-09-25): © OpenStreetMap contributors, ODbL 1.0 https://opendatacommons.org/licenses/odbl/1-0/ ; California State Parks/DBW https://dbw.parks.ca.gov/ConditionsOfUse ; owner-curated coordinate override. The terrestrial notices above apply to the separate terrestrial layer. Source terms apply.\n")...)}
+  poiSend(w,r,body,"text/plain; charset=utf-8",true);return
  }
  status:=p.status()
  switch r.URL.Path{
- case poiStatusPath:poiJSON(w,r,status,status.Available&&p.marine==nil)
- case poiCategoriesPath:poiJSON(w,r,poiCategoriesResponse{1,poiRegistry,status.DatasetVersion,poiRegistryEntries(status.CategoryCounts,status.Available),poiAttributionPath},status.Available&&p.marine==nil)
+ case poiStatusPath:poiJSON(w,r,status,status.Available)
+ case poiCategoriesPath:poiJSON(w,r,poiCategoriesResponse{1,poiRegistry,status.DatasetVersion,poiRegistryEntries(status.CategoryCounts,status.Available),poiAttributionPath},status.Available)
  case poiBBoxPath:
   if !status.Available{poiError(w,503,"POI dataset unavailable");return}
   requested:=append([]string(nil),q.Categories...)
@@ -348,7 +348,7 @@ func(p *poiService)ServeHTTP(w http.ResponseWriter,r *http.Request){
    }
   }
   if !p.available(){poiError(w,503,"POI dataset unavailable");return}
-  poiJSON(w,r,out,p.marine==nil)
+  poiJSON(w,r,out,true)
  }
 }
 func containsPOICategory(c []string,v string)bool{for _,s:=range c{if s==v{return true}};return false}
