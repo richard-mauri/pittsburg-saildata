@@ -1,56 +1,38 @@
 package main
 
 import (
-	"encoding/json"
-	"errors"
 	"log"
 	"os"
 	"regexp"
-	"strings"
 )
 
-const (
-	poiOriginsEnv      = "SAILING_POI_ALLOWED_ORIGINS"
-	poiMaxOrigins      = 16
-	poiMaxOriginsBytes = 4096
-)
+const poiPreviewDisableEnv = "SAILING_POI_DISABLE_PREVIEWS"
 
-// Syntax validation only: only exact entries supplied by the operator are allowed.
-var poiPreviewOriginSyntax = regexp.MustCompile(`^https://[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.sailing-gps-map\.pages\.dev$`)
+// Only this Pages project's canonical branch aliases. This is a browser
+// policy for public, credential-free reads, not an authentication boundary.
+// A DNS label is limited to 63 bytes; do not accept truncated/noncanonical
+// names, arbitrary deployment hashes, or aliases of other Pages projects.
+var poiCanonicalPreviewOrigin = regexp.MustCompile(`^https://(feature|fix)-issue-[1-9][0-9]*\.sailing-gps-map\.pages\.dev$`)
 
-func parsePOIAllowedOrigins(raw string) (map[string]bool, error) {
-	if len(raw) > poiMaxOriginsBytes {
-		return nil, errors.New("configuration exceeds 4096 bytes")
+func (p *poiService) poiOriginAllowed(origin string) bool {
+	if origin == poiOrigin {
+		return true
 	}
-	if strings.TrimSpace(raw) == "" {
-		return nil, nil
-	}
-	var entries []string
-	if err := json.Unmarshal([]byte(raw), &entries); err != nil || entries == nil {
-		return nil, errors.New("expected a JSON array of HTTPS preview origins")
-	}
-	if len(entries) > poiMaxOrigins {
-		return nil, errors.New("too many preview origins (maximum 16)")
-	}
-	allowed := make(map[string]bool, len(entries))
-	for _, origin := range entries {
-		if !poiPreviewOriginSyntax.MatchString(origin) {
-			return nil, errors.New("invalid preview origin; expected exact HTTPS GPS Map Pages host")
-		}
-		if allowed[origin] {
-			return nil, errors.New("duplicate preview origin")
-		}
-		allowed[origin] = true
-	}
-	return allowed, nil
+	return !p.disablePreviewOrigins &&
+		len(origin) <= len("https://")+63+len(".sailing-gps-map.pages.dev") &&
+		poiCanonicalPreviewOrigin.MatchString(origin)
 }
 
-func loadPOIAllowedOrigins() map[string]bool {
-	allowed, err := parsePOIAllowedOrigins(os.Getenv(poiOriginsEnv))
-	if err != nil {
-		log.Printf("Sailing POI %s rejected: %s; production-only CORS", poiOriginsEnv, err)
-		return nil
+// Normal launches need no preview settings. The optional global emergency
+// switch is not a per-branch allowlist; an invalid value disables previews.
+func loadPOIPreviewsDisabled() bool {
+	switch os.Getenv(poiPreviewDisableEnv) {
+	case "", "0":
+		return false
+	case "1":
+		log.Print("Sailing POI: canonical preview CORS disabled; production only")
+	default:
+		log.Print("Sailing POI: invalid preview disable setting; production only")
 	}
-	log.Printf("Sailing POI CORS: production plus %d configured preview origins", len(allowed))
-	return allowed
+	return true
 }

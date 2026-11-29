@@ -26,8 +26,6 @@ func TestMarineAssetAndCommonPOIHTTP(t *testing.T) {
   return poigrid.Result{Records: []json.RawMessage{poiTestRecord("coffee","poi-ovt-a")}},nil
  })
  p.marine = m
- p.allowedOrigins, err = parsePOIAllowedOrigins(`["`+poiPreviewFixture+`"]`)
- if err != nil { t.Fatal(err) }
  for _, origin := range []string{"", poiOrigin, poiPreviewFixture} {
   h := map[string]string{}
   if origin != "" { h["Origin"] = origin }
@@ -56,8 +54,6 @@ func TestMarineAssetAndCommonPOIHTTP(t *testing.T) {
  // for the remaining independent assertions.
  p = poiTestService(func(_ context.Context,q poigrid.Query)(poigrid.Result,error){return poigrid.Result{Records:[]json.RawMessage{poiTestRecord("coffee","poi-ovt-a")}},nil})
  p.marine=m
- p.allowedOrigins, err = parsePOIAllowedOrigins(`["`+poiPreviewFixture+`"]`)
- if err != nil { t.Fatal(err) }
  w := poiTestRequest(p,"GET",poiTestBBox+"&category=marina&limit=1",nil)
  var out poiBBoxResponse
  if w.Code != 200 || json.Unmarshal(w.Body.Bytes(),&out) != nil || !out.Truncated || len(out.Records) != 1 { t.Fatal("global limit",w.Code) }

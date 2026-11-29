@@ -1,8 +1,6 @@
 package main
 
 import (
-	"encoding/json"
-	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -12,77 +10,54 @@ import (
 )
 
 // Explicit test fixtures, never production defaults.
-const poiPreviewFixture = "https://feature-issue-64-tracking-di.sailing-gps-map.pages.dev"
+const poiPreviewFixture = "https://feature-issue-64.sailing-gps-map.pages.dev"
 const poiExpiredPreviewFixture = "https://feature-issue-62-poi-browser.sailing-gps-map.pages.dev"
 const poiOtherPreviewFixture = "https://fix-issue-999.sailing-gps-map.pages.dev"
 
-func TestPOIOriginConfiguration(t *testing.T) {
-	for _, raw := range []string{"", " ", "[]"} {
-		allowed, err := parsePOIAllowedOrigins(raw)
-		if err != nil || len(allowed) != 0 {
-			t.Fatalf("empty config: %v", err)
-		}
-	}
-	many := make([]string, 17)
-	for i := range many {
-		many[i] = fmt.Sprintf("https://fix-issue-%d.sailing-gps-map.pages.dev", i+1)
-	}
-	oversized, _ := json.Marshal(many)
-	for _, raw := range []string{
-		"null", "{}", "[null]", "[1]", "[", "[] true",
-		`["http://feature-issue-64-tracking-di.sailing-gps-map.pages.dev"]`,
-		`["https://*.sailing-gps-map.pages.dev"]`,
-		`["https://other.pages.dev"]`,
-		`["https://preview.sailing-gps-map.pages.dev.evil.example"]`,
-		`["https://user@preview.sailing-gps-map.pages.dev"]`,
-		`["https://preview.sailing-gps-map.pages.dev:443"]`,
-		`["https://preview.sailing-gps-map.pages.dev/"]`,
-		`["https://preview.sailing-gps-map.pages.dev/path"]`,
-		`["https://preview.sailing-gps-map.pages.dev?x=1"]`,
-		`["https://preview.sailing-gps-map.pages.dev#x"]`,
-		`["https://PREVIEW.sailing-gps-map.pages.dev"]`,
-		`["https://a.b.sailing-gps-map.pages.dev"]`,
-		`["https://-preview.sailing-gps-map.pages.dev"]`,
-		`["https://preview-.sailing-gps-map.pages.dev"]`,
-		`["https://gps.themauris.org"]`,
-		`["`+poiPreviewFixture+`","`+poiPreviewFixture+`"]`,
-		`["`+poiPreviewFixture+`","https://evil.example"]`,
-		string(oversized), strings.Repeat(" ", 4097),
-	} {
-		allowed, err := parsePOIAllowedOrigins(raw)
-		if err == nil || len(allowed) != 0 {
-			t.Fatalf("invalid configuration accepted: %.100q", raw)
-		}
-	}
-	t.Setenv(poiOriginsEnv, "")
-	empty := newPOIService(nil, poigrid.Manifest{})
-	empty.allowedOrigins = loadPOIAllowedOrigins()
-	t.Setenv(poiOriginsEnv, `["`+poiPreviewFixture+`"]`)
-	first := newPOIService(nil, poigrid.Manifest{})
-	first.allowedOrigins = loadPOIAllowedOrigins()
-	t.Setenv(poiOriginsEnv, `["`+poiOtherPreviewFixture+`"]`)
-	second := newPOIService(nil, poigrid.Manifest{})
-	second.allowedOrigins = loadPOIAllowedOrigins()
-	t.Setenv(poiOriginsEnv, `["`+poiPreviewFixture+`","https://evil.example"]`)
-	fallback := newPOIService(nil, poigrid.Manifest{})
-	fallback.allowedOrigins = loadPOIAllowedOrigins()
+func TestPOICanonicalOrigins(t *testing.T) {
+	t.Setenv(poiPreviewDisableEnv, "")
+	// The discarded v450 variable has no effect even if an old export remains.
+	t.Setenv("SAILING_POI_ALLOWED_ORIGINS", `["`+poiExpiredPreviewFixture+`"]`)
+	p := newPOIService(nil, poigrid.Manifest{})
+	p.disablePreviewOrigins = loadPOIPreviewsDisabled()
 	for _, tc := range []struct {
-		p      *poiService
 		origin string
-		want   int
+		want int
 	}{
-		{empty, poiOrigin, 200}, {empty, "", 200}, {empty, poiPreviewFixture, 403},
-		{first, poiPreviewFixture, 200}, {first, poiOtherPreviewFixture, 403},
-		{second, poiPreviewFixture, 403}, {second, poiOtherPreviewFixture, 200},
-		{fallback, poiPreviewFixture, 403}, {fallback, poiOrigin, 200},
-		{fallback, "", 200}, {first, poiOrigin, 200},
-		{first, poiExpiredPreviewFixture, 403}, {empty, poiExpiredPreviewFixture, 403},
+		{"", 200}, {poiOrigin, 200}, {poiPreviewFixture, 200},
+		{poiOtherPreviewFixture, 200},
+		{"https://feature-issue-1.sailing-gps-map.pages.dev", 200},
+		{"https://fix-issue-1.sailing-gps-map.pages.dev", 200},
+		{"https://feature-issue-"+strings.Repeat("9",49)+".sailing-gps-map.pages.dev", 200},
+		{"https://feature-issue-"+strings.Repeat("9",50)+".sailing-gps-map.pages.dev", 403},
+		{"https://fix-issue-"+strings.Repeat("9",53)+".sailing-gps-map.pages.dev", 200},
+		{"https://fix-issue-"+strings.Repeat("9",54)+".sailing-gps-map.pages.dev", 403},
+		{poiExpiredPreviewFixture, 403},
+		{"https://feature-issue-64-tracking-di.sailing-gps-map.pages.dev", 403},
+		{"https://f7f39230.sailing-gps-map.pages.dev", 403},
+		{"https://sailing-gps-map.pages.dev", 403},
+		{"https://feature-issue-0.sailing-gps-map.pages.dev", 403},
+		{"https://feature-issue-064.sailing-gps-map.pages.dev", 403},
+		{"https://feature-issue-.sailing-gps-map.pages.dev", 403},
+		{"https://feature-issue--64.sailing-gps-map.pages.dev", 403},
+		{"https://feat-issue-64.sailing-gps-map.pages.dev", 403},
+		{"https://feature-issue-64.sailing-gps-map-other.pages.dev", 403},
+		{"https://FEATURE-issue-64.sailing-gps-map.pages.dev", 403},
+		{"https://feature-issue-64.sailing-gps-map.pages.dev.", 403},
+		{"https://user@feature-issue-64.sailing-gps-map.pages.dev", 403},
+		{poiPreviewFixture+":443", 403}, {poiPreviewFixture+"/", 403},
+		{poiPreviewFixture+"/path", 403}, {poiPreviewFixture+"?x=1", 403},
+		{poiPreviewFixture+"#x", 403}, {poiPreviewFixture+".evil.example", 403},
+		{"http://feature-issue-64.sailing-gps-map.pages.dev", 403},
+		{"https://*.sailing-gps-map.pages.dev", 403},
+		{"https://a.feature-issue-64.sailing-gps-map.pages.dev", 403},
+		{"null", 403}, {"https://other.pages.dev", 403},
 	} {
 		headers := map[string]string{}
 		if tc.origin != "" {
 			headers["Origin"] = tc.origin
 		}
-		w := poiTestRequest(tc.p, "GET", poiStatusPath, headers)
+		w := poiTestRequest(p, "GET", poiStatusPath, headers)
 		wantOrigin := ""
 		if tc.want == 200 {
 			wantOrigin = tc.origin
@@ -93,10 +68,38 @@ func TestPOIOriginConfiguration(t *testing.T) {
 	}
 }
 
-func TestPOIConfiguredCORSPreflight(t *testing.T) {
-	t.Setenv(poiOriginsEnv, `["`+poiPreviewFixture+`"]`)
+func TestPOIPreviewEmergencyDisable(t *testing.T) {
+	for _, tc := range []struct {
+		value string
+		disabled bool
+	}{
+		{"", false}, {"0", false}, {"1", true}, {"invalid", true},
+	} {
+		t.Setenv(poiPreviewDisableEnv, tc.value)
+		p := newPOIService(nil, poigrid.Manifest{})
+		p.disablePreviewOrigins = loadPOIPreviewsDisabled()
+		if p.disablePreviewOrigins != tc.disabled {
+			t.Fatalf("switch %q: got %v", tc.value, p.disablePreviewOrigins)
+		}
+		for _, origin := range []string{poiOrigin, poiPreviewFixture, poiOtherPreviewFixture} {
+			want := 200
+			if tc.disabled && origin != poiOrigin {
+				want = 403
+			}
+			w := poiTestRequest(p, "GET", poiStatusPath, map[string]string{"Origin":origin})
+			if w.Code != want || (want == 403 && w.Header().Get("Access-Control-Allow-Origin") != "") || (want == 200 && w.Header().Get("Access-Control-Allow-Origin") != origin) {
+				t.Fatalf("switch %q origin %q: %d %v", tc.value, origin, w.Code, w.Header())
+			}
+		}
+		w := poiTestRequest(p, "GET", poiStatusPath, nil)
+		if w.Code != 200 || w.Header().Get("Access-Control-Allow-Origin") != "" {
+			t.Fatal(w.Code,w.Header())
+		}
+	}
+}
+
+func TestPOICanonicalCORSPreflight(t *testing.T) {
 	p := newPOIService(nil, poigrid.Manifest{})
-	p.allowedOrigins = loadPOIAllowedOrigins()
 	for _, tc := range []struct {
 		method         string
 		origins        []string
@@ -113,6 +116,8 @@ func TestPOIConfiguredCORSPreflight(t *testing.T) {
 		{"GET", []string{poiPreviewFixture+".evil.example"}, "", "", "", 403},
 		{"GET", []string{"https://other.pages.dev"}, "", "", "", 403},
 		{"OPTIONS", []string{poiPreviewFixture}, "GET", "If-None-Match", "", 204},
+		{"OPTIONS", []string{poiOtherPreviewFixture}, "GET", "", "", 204},
+		{"OPTIONS", []string{poiExpiredPreviewFixture}, "GET", "", "", 403},
 		{"OPTIONS", []string{poiPreviewFixture}, "POST", "", "", 403},
 		{"OPTIONS", []string{poiPreviewFixture}, "GET", "Authorization", "", 403},
 		{"OPTIONS", []string{poiPreviewFixture}, "GET", "Cookie", "", 403},
@@ -136,7 +141,7 @@ func TestPOIConfiguredCORSPreflight(t *testing.T) {
 		}
 		if tc.want == 204 {
 			vary := strings.Join(w.Header().Values("Vary"),",")
-			if w.Header().Get("Access-Control-Allow-Origin") != poiPreviewFixture || w.Header().Get("Access-Control-Allow-Methods") != "GET, OPTIONS" || w.Header().Get("Access-Control-Allow-Headers") != "If-None-Match" || !strings.Contains(vary,"Origin") || !strings.Contains(vary,"Access-Control-Request-Method") || !strings.Contains(vary,"Access-Control-Request-Headers") {
+			if w.Header().Get("Access-Control-Allow-Origin") != tc.origins[0] || w.Header().Get("Access-Control-Allow-Methods") != "GET, OPTIONS" || w.Header().Get("Access-Control-Allow-Headers") != "If-None-Match" || !strings.Contains(vary,"Origin") || !strings.Contains(vary,"Access-Control-Request-Method") || !strings.Contains(vary,"Access-Control-Request-Headers") {
 				t.Fatal(w.Header())
 			}
 		}

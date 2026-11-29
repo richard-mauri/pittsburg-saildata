@@ -105,7 +105,7 @@ type poiSearcher interface {
  Close() error
 }
 type poiService struct {
- allowedOrigins map[string]bool // Set once before serving; nil means production only.
+ disablePreviewOrigins bool // Optional project-wide emergency stop; set before serving.
  reader poiSearcher
  manifest poigrid.Manifest
  websites map[string]string
@@ -178,7 +178,7 @@ func poiError(w http.ResponseWriter,status int,msg string){
 func(p *poiService)poiCORS(w http.ResponseWriter,r *http.Request)bool{
  h:=w.Header();h.Add("Vary","Origin")
  origins:=r.Header.Values("Origin")
- if len(origins)>1||(len(origins)==1&&origins[0]!=poiOrigin&&!p.allowedOrigins[origins[0]]){poiError(w,403,"origin not allowed");return false}
+ if len(origins)>1||(len(origins)==1&&!p.poiOriginAllowed(origins[0])){poiError(w,403,"origin not allowed");return false}
  if len(origins)==1{h.Set("Access-Control-Allow-Origin",origins[0]);h.Set("Access-Control-Expose-Headers","ETag, Retry-After")}
  if r.Method==http.MethodOptions{
   h.Add("Vary","Access-Control-Request-Method");h.Add("Vary","Access-Control-Request-Headers")
