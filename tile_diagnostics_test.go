@@ -50,3 +50,15 @@ func TestTileDiagnosticTemplateConditional(t *testing.T) {
   t.Fatal("administrator diagnostic template guard missing")
  }
 }
+
+func TestTileDiagnosticRenderedAdminOnly(t *testing.T) {
+ for _, planning := range []bool{false, true} {
+  for _, admin := range []bool{false, true} {
+   var output strings.Builder
+   if err := sailingHTMLTemplate.Execute(&output, htmlReportData{PlanningDetails: planning, TileDiagnosticsAdmin: admin}); err != nil { t.Fatal(err) }
+   if strings.Contains(output.String(), "function installTileDiagnostics(") != admin {
+    t.Errorf("planning=%v admin=%v: unexpected diagnostic script visibility", planning, admin)
+   }
+  }
+ }
+}
