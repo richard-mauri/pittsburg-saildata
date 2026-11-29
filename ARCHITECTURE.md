@@ -1,6 +1,6 @@
 # Mauri's Weather & Water Conditions — architecture contract
 
-Implemented architecture for the 1.19.0 source baseline, not a development history. Running binary version is checked separately. Inspect source and call sites before changing a contract. Historical experiments and superseded designs remain in Git and closed Issues/PRs.
+Implemented architecture for the 1.20.0 source baseline, not a development history. Running binary version is checked separately. Inspect source and call sites before changing a contract. Historical experiments and superseded designs remain in Git and closed Issues/PRs.
 
 ## Runtime and component ownership
 
