@@ -1,6 +1,6 @@
-# Docker Northern California POI pilot
+# Docker Northern California POI pilot — completed evidence
 
-Owner NEXT approved Docker-only acquisition 2026-11-27: Docker 29.9.3 linux/aarch64, Go 1.27.3 Darwin arm64, 695 GiB available, no native Osmium/DuckDB. No Homebrew installs or operational data/runtime changes. Source selection remains open.
+Historical completed Docker-only pilot, retained for measured source comparison. Overture terrestrial and the existing curated marine asset were subsequently selected. Do not rerun acquisition, install tools or expand geometry coverage for this integration. See [POI_API.md](POI_API.md).
 
 [Geofabrik Northern California](https://download.geofabrik.de/north-america/us/california/norcal/index.html) lists norcal-261126.osm.pbf and matching MD5 (~627 MB). Go poisample download defaults to dry run; -apply creates new Git-ignored private/poi-study-* directory, fixed HTTPS GETs, no redirects/proxy, known Content-Length, total response body <=1 GB, 15 minute context, publisher MD5 and SHA256 recorded. MD5 is integrity, not a signature. No latest fallback if the dated extract expires. Failed download cleans only its own new directory.
 
@@ -73,4 +73,4 @@ Delta 339 features, 154 LineString/154 MultiPolygon/29 Point classified; 308 non
 | SQLite build ms | 10.468167 | 8.753125 |
 | SQLite batch ms | 7.849625 | 5.85525 |
 
-Small samples, most queries outside individual sample, SQLite CLI overhead, no RSS/cold-cache/full payload data; no statewide scaling inference. Next proposed NEXT: geometry-aware normalization on existing local GeoJSON sequences, no download, deduplicate by type/id before counting, distinguish representative point from navigable entrance, conservative in-geometry placement and exact bbox, report unnamed infrastructure separately and retain safe labels only after owner approval, preserve source provenance, compare revised counts and targeted query fixtures. Add stderr download progress and document 4g acquisition limit. Overture comparison, boundary polygon, licensing and final source/index selection still outstanding. No runtime changes or production install.
+Small samples, most queries outside individual sample, SQLite CLI overhead, no RSS/cold-cache/full payload data; no statewide scaling inference. The OSM point-only limitations informed the completed comparison; geometry-aware expansion is deferred. No additional acquisition or development in this phase.

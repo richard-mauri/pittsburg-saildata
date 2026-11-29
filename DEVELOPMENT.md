@@ -62,6 +62,6 @@ After merging and separately authorized owner launch, verify the actual binary v
 
 See [POI API](docs/POI_API.md) for owner opt-in in-process real-generation HTTP diagnostic after the normal `./devbuild.sh`. This is not service installation or launch. `SAILING_POI_GENERATION` is operator-only and defaults disabled. Separate approval for any production generation configuration or restart. No automatic data refresh.
 
-The separately owner-approved disposable Mac listener acceptance command is documented in [POI API](docs/POI_API.md#isolated-listener-acceptance-owner-next). It uses the verified freshly built executable and never the production launcher or tunnel. No production burst tests.
+The separately owner-approved disposable Mac listener acceptance command is documented in [POI API](docs/POI_API.md#operator-configuration-and-verification). It uses the verified freshly built executable and never the production launcher or tunnel. No production burst tests.
 
 Website enrichment is already generated and reviewed by digest; do not rerun the extractor. See [POI API](docs/POI_API.md) for normal generation, optional website digest and marine asset environment settings. Use the same provider behavior for Cloudflare preview and production. Exact branch preview origin is allowed, not arbitrary pages.dev hosts. The isolated GPS Map test harness remains optional and uses ordinary HTTP without credentials. No activation/restart or tunnel changes without separate approval.

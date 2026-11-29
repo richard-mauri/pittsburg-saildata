@@ -1,6 +1,6 @@
-# Overture full-object terrestrial pilot — Issue #51
+# Overture full-object terrestrial pilot — completed evidence (Issue #51)
 
-Owner NEXT authorizes one dated object, 836166912 bytes expected, body cap 1000000000, 15-minute acquisition deadline, up to 4 GiB isolated study working allowance. Prior catalog inventory (51,685 metadata bytes) in POI_SOURCE_SPLIT.md. No live API, no production install or source selection. Preserve previous OSM and marine study. No native installation.
+Completed 2026-11-27 pilot, retained for reproducibility and measured comparison, not current acquisition instructions. Overture was selected and the statewide generation was subsequently completed. Do not repeat download or build during integration. See [POI_STATEWIDE_BUILD.md](POI_STATEWIDE_BUILD.md) and [POI_API.md](POI_API.md).
 
 ## Procedure (owner Mac, each command separately)
 
@@ -66,4 +66,4 @@ Delta 1790 candidates, 1 outside, 1607 unclassified, 4 permanently closed. SF 41
 
 Overture 4229 accepted terrestrial records versus point-only OSM 1230 (3.44x); sample ratios 6.85x and 3.36x. No inference of completeness, unique establishments, accuracy or statewide coverage. OSM geometry rejection biases comparison. Parking absent in Delta Overture output; present in SF. Taxonomy audit needed for broad lodging and cafe mapping, ambiguous fueling_station, convenience stores (not currently included), public vs restricted parking, duplicate identities/establishments and low-confidence records. SF scan faster than single-worker grid; SQLite includes CLI overhead, grid excludes in-memory directory and payload, many queries miss sample; no final index performance guarantee.
 
-Recommendation for next NEXT: provisionally select Overture for terrestrial and existing curated marine export for marine, subject to owner approval, licensing and quality audit. Use existing local Parquet/CSV only for targeted category/name/coordinate and duplicate audit, assess California boundary and all catalog item extents (this one file does not cover southern CA), design bounded statewide builder, full-payload spatial benchmark and stable native category IDs aligned to GPS Map 2.2.0. Do not acquire another object without separate bounded scope. No runtime API, production dataset, service change, merge or release yet.
+The measured sample comparison supported the adopted Overture terrestrial source. Existing curated nautical waypoints supply the scoped regional marine layer. No new acquisition or geometry expansion in the current integration.
