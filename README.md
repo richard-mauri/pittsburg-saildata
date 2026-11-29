@@ -61,4 +61,4 @@ Launch Sailing Outlook from [Homepage](https://home.themauris.org/). Verified pe
 
 For architecture and contributors, see [ARCHITECTURE.md](ARCHITECTURE.md), [DEVELOPMENT.md](DEVELOPMENT.md), [CURRENT_WORK.md](CURRENT_WORK.md), and [AGENTS.md](AGENTS.md). The README describes user-facing behavior rather than PR status or cache maintenance.
 
-Preview and production use the same configured POI service. Activation is separately authorized; see the API and source notices for outstanding source obligations.
+Production GPS Map, originless public reads and canonical HTTPS preview aliases of the dedicated GPS Map Pages project work without per-branch configuration. Only canonical `feature-issue-N` and `fix-issue-N` hosts in that project qualify; unrelated hosts and legacy aliases do not. No routine preview export or restart when a new branch starts. See the [POI API](docs/POI_API.md) for the public-read boundary and optional project-wide emergency disable. Activation is separately authorized; source obligations remain distinct.
