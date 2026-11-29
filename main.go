@@ -35,7 +35,7 @@ import (
 
 const (
 	appVersion                      = "1.19.0"
-	buildVersion                    = "v447"
+	buildVersion                    = "v448"
 	defaultWindStation              = "PSBC1"
 	windDistanceWarningNM           = 10.0
 	defaultCurrentDistanceWarningNM = 15.0
@@ -2155,6 +2155,7 @@ func runServer(
    _,_=io.WriteString(w,sailingActivityJS)
   })
  }
+ mux.Handle("/api/map/radar-frame", newRadarFrameService())
  mux.HandleFunc("/health", func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodGet {
 			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)

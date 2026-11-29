@@ -8,7 +8,9 @@ function tileDiagnosticIdentity(tile, layer) {
   const level = [coords.z, coords.x, coords.y].join('/');
   const status = !image.complete ? 'loading' : image.naturalWidth > 0 ? 'loaded' : 'error';
   const retained = Number.isFinite(layer._tileZoom) && coords.z !== layer._tileZoom;
-  return {requested, level, status, retained};
+  const frameMatch = (image.currentSrc || image.src || '').match(/ridge::USCOMP-N0Q-(\d{12})\//);
+  const radarFrame = frameMatch ? frameMatch[1] : '';
+  return {requested, level, status, retained, radarFrame};
 }
 
 function installTileDiagnostics(map, container, sources) {
@@ -91,9 +93,10 @@ function installTileDiagnostics(map, container, sources) {
     const width = container.clientWidth, height = container.clientHeight;
     const zoom = map.getZoom();
     const rows = [];
-    for (const {source, layer} of sources) {
+    for (const {source, layer: fixedLayer, getLayer} of sources) {
+      const layer = getLayer ? getLayer() : fixedLayer;
       const style = styles[source];
-      if (!style.control.checked || !map.hasLayer(layer)) continue;
+      if (!layer || !style.control.checked || !map.hasLayer(layer)) continue;
       for (const tile of Object.values(layer._tiles || {})) {
         const image = tile.el;
         if (!image || !image.isConnected || !tile.coords) continue;
@@ -108,7 +111,7 @@ function installTileDiagnostics(map, container, sources) {
           opacity:computed.opacity, levelOpacity:parent && parent.opacity, transform:parent && parent.transform});
       }
     }
-    note.textContent = 'Map zoom '+zoom+' · DPR '+window.devicePixelRatio+' · '+rows.length+' visible-footprint tiles. IEM latest alias; frame time unknown.';
+    note.textContent = 'Map zoom '+zoom+' · DPR '+window.devicePixelRatio+' · '+rows.length+' visible-footprint tiles. IEM labels include composite UTC time when present.';
     const key = JSON.stringify([width,height,rows,labels.checked,outlines.checked,statuses.checked,geometry.checked]);
     if (key === signature) return;
     signature = key;
@@ -124,6 +127,7 @@ function installTileDiagnostics(map, container, sources) {
       }
       if (labels.checked) {
         let label=source+' '+id.requested;
+        if (source==='IEM' && id.radarFrame) label+=' · '+id.radarFrame.slice(0,8)+' '+id.radarFrame.slice(8,10)+':'+id.radarFrame.slice(10)+'Z';
         if (statuses.checked) label+=' · '+id.status+(id.retained?' / prior level':'');
         const tx=style.pos===1 ? x+w-8 : x+8;
         const ty=style.pos===1 ? y+h-8 : y+16+style.pos*12;
@@ -131,7 +135,7 @@ function installTileDiagnostics(map, container, sources) {
           'paint-order':'stroke','stroke-linejoin':'round','font-size':11,'font-weight':700,
           'text-anchor':style.pos===1?'end':'start'},label));
       }
-      if (geometry.checked) descriptions.push(source+' '+id.requested+' | grid '+id.level+' | '+id.status+(id.retained?' prior level':'')+
+      if (geometry.checked) descriptions.push(source+' '+id.requested+(id.radarFrame?' | UTC composite '+id.radarFrame:'')+' | grid '+id.level+' | '+id.status+(id.retained?' prior level':'')+
         ' | rect '+[x,y,w,h].map(v=>v.toFixed(2)).join(', ')+' CSS px | PNG '+row.natural+
         ' | opacity '+row.opacity+' / level '+row.levelOpacity+' | level transform '+row.transform);
     }

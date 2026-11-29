@@ -19,6 +19,8 @@ assert.equal(ctx.tileDiagnosticIdentity(tile,{_tileZoom:7}).status,'error');
 const radar={coords:{z:12,x:1,y:2},el:{src:'https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/ridge::USCOMP-N0Q-0/12/1/2.png',complete:true,naturalWidth:256}};
 assert.equal(ctx.tileDiagnosticIdentity(radar,{_tileZoom:12}).requested,'12/1/2');
 assert.equal(ctx.tileDiagnosticIdentity(radar,{_tileZoom:12}).retained,false);
+radar.el.src='https://mesonet.agron.iastate.edu/c/tile.py/1.0.0/ridge::USCOMP-N0Q-202611291430/12/1/2.png';
+assert.equal(ctx.tileDiagnosticIdentity(radar,{_tileZoom:12}).radarFrame,'202611291430');
 assert.equal(ctx.tileDiagnosticIdentity({coords:radar.coords,el:{src:'',complete:false}},{_tileZoom:12}).requested,'request unknown');
 assert.ok(script.includes("OSM: {control: osm") && script.includes("IEM: {control: iem") && script.includes("NOAA:{control: noaa"));
 assert.ok(script.includes("if (frame) cancelAnimationFrame(frame)") && script.includes("if (heartbeat) clearInterval(heartbeat)"));
@@ -54,7 +56,7 @@ async function exerciseLifecycle() {
   const image=(src)=>({src,isConnected:true,complete:true,naturalWidth:256,naturalHeight:256,getBoundingClientRect:()=>({left:0,top:0,width:256,height:256}),parentElement:{}});
   const layer=(src)=>({_tileZoom:7,_tiles:{a:{coords:{z:7,x:20,y:47},el:image(src)}}});
   const street=layer('https://a.tile.openstreetmap.org/7/20/47.png'),radar=layer('https://example.invalid/7/20/47.png'),nautical=layer('/api/charts/tiles/7/20/47.png');
-  context.installTileDiagnostics({hasLayer:()=>true,getZoom:()=>7,on:(n,fn)=>mapEvents[n]=fn},container,[{source:'OSM',layer:street},{source:'IEM',layer:radar},{source:'NOAA',layer:nautical}]);
+  context.installTileDiagnostics({hasLayer:()=>true,getZoom:()=>7,on:(n,fn)=>mapEvents[n]=fn},container,[{source:'OSM',layer:street},{source:'IEM',getLayer:()=>radar},{source:'NOAA',layer:nautical}]);
   const group=panel.children[0],body=group.lastElementChild;
   const find=k=>body.children.flatMap(n=>n.children).find(n=>n.id==='tile-diag-'+k);
   const toggle=(k,v)=>{const input=find(k);input.checked=v;if(input.listeners.change)input.listeners.change();};
