@@ -622,7 +622,7 @@ body.map-resizing{cursor:ns-resize!important;user-select:none!important}
       var overlayMenu = document.getElementById("map-overlays-menu");
       if (!overlayMenu) return;
       overlayMenu.querySelectorAll('input[type="checkbox"]').forEach(function(toggle) {
-        if (!toggle.checked) return;
+        if (toggle.id.indexOf('tile-diag-') === 0 || !toggle.checked) return;
         toggle.checked = false;
         toggle.dispatchEvent(new Event("change", {bubbles:true}));
       });
@@ -1156,6 +1156,7 @@ body.map-resizing{cursor:ns-resize!important;user-select:none!important}
     }
   );
 
+  /* TILE_DIAGNOSTICS_INIT */
   var airTemperatureLayer = null;
   var airTemperatureForecastLayer = null;
   var airTemperatureRequestSerial = 0;

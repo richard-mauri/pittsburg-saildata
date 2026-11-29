@@ -1,6 +1,10 @@
 # CURRENT_WORK — SailingGo
 
-## Source baseline and operations
+## Active scope — Issue #32
+
+Owner NEXT authorized permanent admin-only Tile Diagnostics (no seam fix). Base main `acb292d139441722c12d68cfb516ecc9931aa9bb` 1.19.0/v446; branch `fix/32-street-tile-seams`, candidate 1.19.0/v447, draft PR linked from [Issue #32](https://github.com/richard-mauri/pittsburg-saildata/issues/32). Verified Homepage policy v1.4.0. Role verified server-side in existing middleware, admin-only embedded UI, protected role recheck while active, independently selectable OSM/IEM/NOAA labels/outlines/status/geometry, off each page load and no saved settings. No changes to actual tiles or upstream; no fixes claimed. Candidate CI must be verified at exact current PR head; PR metadata records terminal evidence. Next owner acceptance: guarded checkout/build once; separately authorized launch, admin/ordinary/Guest role checks and compare seams z4–7 with overlays off/on and labels/borders toggled. Capture screenshots and adjacent raw PNG edge evidence using normal browsing; no speculative 257px overlap (failed v425, reverted v426). Issue #54 separate. Expected MINOR at FINISH only for permanent feature, pending separate seam-fix decision. No merge, restart, deployment or release authorized.
+
+## Integrated source baseline and operations
 
 1.19.0 · v446 (MINOR from 1.18.0/v444, additive regional marine POI service and ordinary launcher configuration). Issue #51 / [PR #53](https://github.com/richard-mauri/pittsburg-saildata/pull/53); original integration base 03066d5e052ce44c5d84c75d4cf08fc714c5b40c. Owner authorized FINISH for #53 and GPS Map #63 including GPS Map merge-triggered production publication. This is the intended integrated source baseline; exact final-head CI, merge, Issue and cleanup results are recorded in PR #53/GitHub. No SailingGo restart or deployment authorized. Homepage policy v1.4.0 verified.
 

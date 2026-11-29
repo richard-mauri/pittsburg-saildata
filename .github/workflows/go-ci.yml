@@ -28,7 +28,9 @@ jobs:
         run: |
           gofmt -l main.go wind.go currents.go
       - name: Validate explicit Save Changes browser behavior (CI only)
-        run: node scripts/test-explicit-save.cjs
+        run: |
+          node scripts/test-explicit-save.cjs
+          node scripts/test-tile-diagnostics.cjs
       - name: Test standalone NOAA Go auditor helpers
         run: go test scripts/noaa_mbtiles_audit.go scripts/noaa_mbtiles_audit_test.go
       - name: Test standalone Nautical Tile Manager (no external NOAA requests)

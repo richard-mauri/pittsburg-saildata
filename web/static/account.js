@@ -420,6 +420,7 @@
     const headers = Object.assign({}, opts.headers || {}, {Authorization:"Bearer "+bearer});
     const response = await fetch(home+path,Object.assign({credentials:"omit",cache:"no-store"},opts,{headers:headers}));
     if (response.status === 401 || response.status === 403) {
+      window.dispatchEvent(new Event("sailing-tile-diagnostics-revoke"));
       bearer = ""; clearSession(handoffKey); signedIn = false;
       status("Not signed in");
       requireSignIn();
@@ -540,6 +541,7 @@
       if (typeof info.user !== "string" || !info.user || !(Date.parse(info.expiresAt)>Date.now()))
         throw Error("Invalid session");
       user = info.user;
+      if (info.role !== 'admin') window.dispatchEvent(new Event('sailing-tile-diagnostics-revoke'));
       clearSignIn();
       if(info.role === "guest") {
         // Identity is already verified. Local preference restoration is
@@ -591,6 +593,7 @@
       updateSaveUI();
     } catch (err) {
       initializing = false;
+      window.dispatchEvent(new Event('sailing-tile-diagnostics-revoke'));
       // A network fault is not an identity: preserve current browser settings,
       // but do not mutate the account or claim a valid login.
       signedIn = false;

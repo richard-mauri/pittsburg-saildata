@@ -41,6 +41,10 @@ Choose **Nautical Chart** in the map controls to view locally served NOAA nautic
 
 These charts and overlays are **supplemental planning context, not authoritative navigation charts**. Always use current official navigation products and notices.
 
+## Administrator Tile Diagnostics
+
+Verified Homepage administrators can open Map Overlays → Tile Diagnostics in Conditions Now or Planning and Details. It is off on every page load and separate from saved preferences. Enable and select Street Map (blue solid, upper-left), radar (magenta dashed, lower-right), or nautical tiles (amber dotted, upper-left offset); choose identifiers, boundaries, loading/retained status and geometry details independently. Identifiers describe actual requested XYZ tiles; the current map zoom can differ from native tile zoom. Radar uses a latest-frame alias; an individual frame timestamp is not known. This read-only feature makes no tile requests or imagery changes. Ordinary users and Guests do not receive the control. It is diagnostic, not a correction of tile seams.
+
 ## Public street tile API
 
 The provider-independent `GET /api/maps/street/{z}/{x}/{y}.png` interface returns 256×256 PNG street tiles for XYZ zooms 0–19 without Homepage authentication. It is intended only for interactive viewing; clients must display visible [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright) attribution and honor caching headers. Do not use this API to prefetch, download regions, create offline archives or bulk scrape. Interactive bursts can wait for both an upstream slot and a rate token in one bounded queue. Upstream availability is best-effort; clients must still handle throttling and errors. For diagnostics, inspect X-Sailing-Street-Source and X-Sailing-Street-Result response headers (see DEVELOPMENT.md). Existing SailingGo Street Map rendering is unchanged. Public availability depends on the running SailingGo version; GPS Map integration is separate.

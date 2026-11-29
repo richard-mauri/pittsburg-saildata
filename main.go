@@ -35,7 +35,7 @@ import (
 
 const (
 	appVersion                      = "1.19.0"
-	buildVersion                    = "v446"
+	buildVersion                    = "v447"
 	defaultWindStation              = "PSBC1"
 	windDistanceWarningNM           = 10.0
 	defaultCurrentDistanceWarningNM = 15.0
@@ -4021,7 +4021,7 @@ func runServer(
 						Error: "Current prediction was not attempted because no usable wind reference station was resolved.",
 					},
 				}
-				writeHTMLReport(w, report, loc)
+				writeHTMLReport(w, report, loc, sailingTileAdmin(r.Context()))
 				return
 			}
 
@@ -4141,7 +4141,7 @@ func runServer(
 		compact := queryBool(r, "compact")
 		format := requestedFormat
 		if format == "html" {
-			writeHTMLReport(w, report, loc)
+			writeHTMLReport(w, report, loc, sailingTileAdmin(r.Context()))
 			return
 		}
 		jsonOutput := format == "json" || wantsJSON(r)
@@ -4526,6 +4526,7 @@ type htmlPointWeather struct {
 }
 
 type htmlReportData struct {
+	TileDiagnosticsAdmin bool
 	AppVersion                                                    string
 	BuildVersion                                                  string
 	Title, Station, ReportTime                                    string
@@ -6045,9 +6046,10 @@ func setDynamicHTMLHeaders(w http.ResponseWriter) {
 	w.Header().Set("Expires", "0")
 }
 
-func writeHTMLReport(w http.ResponseWriter, report *SailingReport, loc *time.Location) {
+func writeHTMLReport(w http.ResponseWriter, report *SailingReport, loc *time.Location, tileAdmin ...bool) {
 	setDynamicHTMLHeaders(w)
 	data := makeHTMLReportData(report, loc)
+	data.TileDiagnosticsAdmin = len(tileAdmin) == 1 && tileAdmin[0]
 	data.Yogiism = randomYogiism()
 	if strings.TrimSpace(report.RequestQuery.Get("details")) == "1" {
 		if err := sailingDetailsHTMLTemplate.Execute(w, data); err != nil {
