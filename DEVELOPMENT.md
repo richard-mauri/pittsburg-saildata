@@ -25,7 +25,7 @@ git pull --ff-only origin ACTUAL-PR-BRANCH
 ./sailing-go -version
 ```
 
-`./devbuild.sh` is the **single** owner build/test command: it tests the root application package and builds the root binary. Do not separately request `go test` or `go build` from the owner. Review changed Go files for formatting; the CI formatting report is informational. Run relevant checks from `ui/` if that module changed. Do not start a competing listener or alter the local Cloudflare launcher. The production launcher `./sailgo.sh` may be run **only with separate owner authorization**, since it restarts the app and tunnel.
+`./devbuild.sh` is the **single** owner build/test command: it tests the root application package and builds the root binary. Do not separately request `go test` or `go build` from the owner. Review changed Go files for formatting; the CI formatting report is informational. Run relevant checks from `ui/` if that module changed. Do not start a competing listener or alter the local Cloudflare launcher outside explicitly approved scope. The production launcher `./sailgo.sh` may be run **only with separate owner authorization**, since it restarts the app and tunnel.
 
 ## Safari and operational acceptance
 
@@ -60,8 +60,8 @@ After merging and separately authorized owner launch, verify the actual binary v
 
 ## POI API verification
 
-See [POI API](docs/POI_API.md) for owner opt-in in-process real-generation HTTP diagnostic after the normal `./devbuild.sh`. This is not service installation or launch. `SAILING_POI_GENERATION` is operator-only and defaults disabled. Separate approval for any production generation configuration or restart. No automatic data refresh.
+See [POI API](docs/POI_API.md) for owner opt-in in-process real-generation HTTP diagnostic after the normal `./devbuild.sh`. This is not service installation or launch. The normal `sailgo.sh` now exports the reviewed generation path, website digest and tracked marine asset path. Direct server startup without configuration defaults unavailable. Separate owner approval for running the normal launcher and actual dataset activation. No automatic data refresh.
 
 The separately owner-approved disposable Mac listener acceptance command is documented in [POI API](docs/POI_API.md#operator-configuration-and-verification). It uses the verified freshly built executable and never the production launcher or tunnel. No production burst tests.
 
-Website enrichment is already generated and reviewed by digest; do not rerun the extractor. See [POI API](docs/POI_API.md) for normal generation, optional website digest and marine asset environment settings. Use the same provider behavior for Cloudflare preview and production. Exact branch preview origin is allowed, not arbitrary pages.dev hosts. The isolated GPS Map test harness remains optional and uses ordinary HTTP without credentials. No activation/restart or tunnel changes without separate approval.
+Website enrichment is already generated and reviewed by digest; do not rerun the extractor. Root CI checks launcher syntax and all three reviewed exports without executing it. After the separately authorized ordinary launch, check the POI status count (199940 combined), source attribution, and stable Cloudflare preview using normal browser requests; if data are absent, inspect generic startup diagnostics rather than regenerating datasets. See [POI API](docs/POI_API.md) for normal generation, optional website digest and marine asset environment settings. Use the same provider behavior for Cloudflare preview and production. Exact branch preview origin is allowed, not arbitrary pages.dev hosts. The isolated GPS Map test harness remains optional and uses ordinary HTTP without credentials. No activation/restart or tunnel changes without separate approval.

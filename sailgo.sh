@@ -28,6 +28,11 @@ SAILING_TOKEN="$HOME/projects/sailing-go/.cloudflared/tunnel_token"
 
 export SAILING_NAUTICAL_TILE_DIR="$HOME/projects/sailing-go/cache/nautical_tiles"
 
+# Reviewed local POI inputs for ordinary startup; the server validates them.
+export SAILING_POI_GENERATION="$HOME/projects/sailing-go/private/poi-california-2026-11-18.0/generation"
+export SAILING_POI_WEBSITES_SHA256="7ba2c379c876d51bc702e4865e041e0ace0b4a149103f38da69b6e52f71f4206"
+export SAILING_POI_MARINE_ASSET="$HOME/projects/sailing-go/assets/marine_places.json"
+
 
 ps -axo pid=,command= | while read -r pid command; do
     if [[ "$command" == *"cloudflared tunnel run"* &&
