@@ -210,11 +210,12 @@ function testMapTileFallback(){
   'NOAA tiles must always be fetched through the local SailingGo Go endpoint');
  assert.ok(!source.includes('gis.charttools.noaa.gov'),
   'browser must not call NOAA chart WMS directly');
- assert.ok(source.includes('ridge::USCOMP-N0Q-0/{z}/{x}/{y}.png'),
-  'radar must use IEM cached NEXRAD transparency-preserving tiles');
+ const radarSource=fs.readFileSync('web/static/radar_frame.js','utf8');
+ assert.ok(radarSource.includes('/c/tile.py/1.0.0/ridge::USCOMP-N0Q-') && !source.includes('ridge::USCOMP-N0Q-0/') && !radarSource.includes('ridge::USCOMP-N0Q-0/'),
+  'radar must use explicit-time IEM cached NEXRAD transparent PNG tiles, never latest alias');
  assert.ok(!source.includes('L.tileLayer.wms(\n    "https://mesonet.agron.iastate.edu/cgi-bin/wms/nexrad/n0q.cgi?'),
   'old problematic WMS radar tiles must not return');
- assert.ok(source.includes('radarTileErrors > 0'),
+ assert.ok(radarSource.includes('some radar tiles unavailable in this view') && radarSource.includes('new frame incomplete; retaining prior composite'),
   'partial radar tile failures must be visible to the user');
 }
 // Exercise actual NOAA tile-event logic, including HTTP-successful images

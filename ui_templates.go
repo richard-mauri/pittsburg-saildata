@@ -13,7 +13,7 @@ import (
 // Browser page templates are embedded at build time so local and deployed
 // binaries retain their original self-contained behavior.
 //
-//go:embed web/templates/*.html web/static/theme.css web/static/account.js web/static/unit_refresh.js assets/tanner.jpg
+//go:embed web/templates/*.html web/static/theme.css web/static/account.js web/static/unit_refresh.js web/static/tile_diagnostics.js web/static/radar_frame.js assets/tanner.jpg
 var sailingUIFiles embed.FS
 
 func sailingBanner() string {
@@ -41,6 +41,12 @@ func readSailingUITemplate(path string) string {
 	page = strings.Replace(page, "<body>", `<body><div class="suite-ambient suite-ambient-one" aria-hidden="true"></div><div class="suite-ambient suite-ambient-two" aria-hidden="true"></div>`+sailingBanner(), 1)
 	// Account behavior is opt-in and applies only to the two report views.
 	if path == "web/templates/sailing.html" {
+        radar, err := sailingUIFiles.ReadFile("web/static/radar_frame.js")
+        if err != nil { panic(err) }
+        page = strings.Replace(page, "/* RADAR_FRAME_INIT */", string(radar), 1)
+        diagnostics, err := sailingUIFiles.ReadFile("web/static/tile_diagnostics.js")
+        if err != nil { panic(err) }
+        page = strings.Replace(page, "/* TILE_DIAGNOSTICS_INIT */", "{{if .TileDiagnosticsAdmin}}\n"+string(diagnostics)+"\ninstallTileDiagnostics(map, el, [ {source:'OSM', layer:streetLayer}, {source:'IEM', getLayer:function(){return radarLayer;}}, {source:'NOAA', layer:nauticalLayer} ]);\n{{end}}", 1)
 		account, err := sailingUIFiles.ReadFile("web/static/account.js")
 		if err != nil {
 			panic(err)

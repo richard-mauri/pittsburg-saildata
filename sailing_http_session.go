@@ -1,6 +1,7 @@
 package main
 
 import (
+ "context"
  "crypto/aes"
  "crypto/cipher"
  "crypto/rand"
@@ -152,6 +153,13 @@ func sailingSameOrigin(r *http.Request) bool {
  return r.Host=="weather.themauris.org" && origin==sailingSuiteOrigin
 }
 
+type sailingTileAdminKey struct{}
+
+func sailingTileAdmin(ctx context.Context) bool {
+ admin, _ := ctx.Value(sailingTileAdminKey{}).(bool)
+ return admin
+}
+
 // ProtectWeather enforces the server boundary on every nonpublic route.
 // Unknown routes (including new /api/* paths) are protected by default.
 func (a *SailingHTTPAuth) ProtectWeather(next http.Handler) http.Handler {
@@ -213,7 +221,22 @@ func (a *SailingHTTPAuth) ProtectWeather(next http.Handler) http.Handler {
    http.Error(w,"Homepage sign-in or Guest access required",http.StatusUnauthorized)
    return
   }
-  next.ServeHTTP(w,r)
+  admin := identity.Role == "admin"
+  // This protected check returns no profile details or tile data.
+  if r.URL.Path == "/api/map/tile-diagnostics" {
+   if r.Method != http.MethodGet {
+    w.Header().Set("Allow", "GET")
+    http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+    return
+   }
+   if !admin {
+    http.Error(w, "administrator required", http.StatusForbidden)
+    return
+   }
+   w.WriteHeader(http.StatusNoContent)
+   return
+  }
+  next.ServeHTTP(w,r.WithContext(context.WithValue(r.Context(), sailingTileAdminKey{}, admin)))
  })
 }
 

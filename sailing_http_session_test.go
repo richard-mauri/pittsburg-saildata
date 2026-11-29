@@ -63,7 +63,7 @@ func TestSailingHTTPAuthLiveGuardAndBrowserHandoff(t *testing.T) {
   "/report?format=json","/report?format=text","/voice",
   "/wind-readings","/wind-stations","/point-weather","/marine-forecast",
   "/smoke-overlay","/fire-perimeters","/swell-forecast",
-  "/assets/marine_places.json","/api/future","/api/activity/identity",
+  "/assets/marine_places.json","/api/map/radar-frame","/api/future","/api/activity/identity",
  }{
   r:=do("GET",path,"",nil,"")
   if r.Code!=401{t.Errorf("unprotected %s: got %d want 401",path,r.Code)}

@@ -1,8 +1,19 @@
 # CURRENT_WORK — SailingGo
 
-## Source baseline and operations
+## Source baseline prepared for integration
 
-1.19.0 · v446 (MINOR from 1.18.0/v444, additive regional marine POI service and ordinary launcher configuration). Issue #51 / [PR #53](https://github.com/richard-mauri/pittsburg-saildata/pull/53); original integration base 03066d5e052ce44c5d84c75d4cf08fc714c5b40c. Owner authorized FINISH for #53 and GPS Map #63 including GPS Map merge-triggered production publication. This is the intended integrated source baseline; exact final-head CI, merge, Issue and cleanup results are recorded in PR #53/GitHub. No SailingGo restart or deployment authorized. Homepage policy v1.4.0 verified.
+1.20.0 · v449 (MINOR from 1.19.0/v446, permanent administrator Tile Diagnostics and timestamp-pinned radar). Owner explicitly authorized FINISH [PR #55](https://github.com/richard-mauri/pittsburg-saildata/pull/55). Integration parent `acb292d139441722c12d68cfb516ecc9931aa9bb`; development branch `fix/32-street-tile-seams`. Current Homepage policy v1.4.0 verified. Source baseline intended for main; actual merge, exact final-head CI and cleanup status are recorded in PR #55. No restart/deployment, tag or release authorized.
+
+Permanent diagnostic feature: verified server admin role, protected recheck endpoint, page-local default-off controls, independent OSM/IEM/NOAA identifiers/outlines/status/geometry, actual requested XYZ and IEM UTC composite time. Radar uses protected metadata discovery of actual published five-minute IEM composite, one-minute coalesced cache, stable timestamped PNG URL, invisible candidate loading and promotion after success, prior frame retention on failure, age/status and expiration. Existing other providers, cache data, account/preferences and launchers unchanged. See README, ARCHITECTURE and DEVELOPMENT for implemented behavior and validation.
+
+Owner Safari v447 verified admin OSM/IEM labels and outlines, independent source toggles and Guest exclusion (403, no script/menu). Owner v448 feedback: radar better, white stripe still present but not high priority; explicit FINISH accepts the improvement for integration, not proof of a complete defect resolution. v448 exact head `92de0a8050e342a3cd681918c5a600eced248c0e` passed [CI](https://github.com/richard-mauri/pittsburg-saildata/actions/runs/46275578548). Final version-only source update requires its own exact-head CI. No Mac/live v449 test or deployment claimed.
+
+## Outstanding work
+
+- [#54 radar discontinuity](https://github.com/richard-mauri/pittsburg-saildata/issues/54): improved; retain open pending confirmation of same requested timestamp across actual live frame rollover and zoom transitions, matching source mosaic and no reappearance. Original screenshot tile times/bytes unverified; historical PNG comparison unavailable to remote agent. Fixed composite times do not guarantee identical contributing station scan times or remove upstream artifacts.
+- [#32 OSM white seams](https://github.com/richard-mauri/pittsburg-saildata/issues/32): open, low priority, correction deferred. Reproduced with radar off at z5, rows 10/11 and 11/12. Prior 257px expansion failed v425, reverted v426; do not repeat. When separately authorized compare original PNG edges with Safari geometry.
+- [#56 intermittent sign-in modal](https://github.com/richard-mauri/pittsburg-saildata/issues/56): open, separate unstarted work. Two Safari tabs observed, one authenticated personal admin and one sign-in dialog, duplicate tab origin and exact auth trigger unknown. Do not assume global logout or radar causality; preserve isolation and credentials. No auth correction or cross-repo change authorized.
+- Previous POI integration [PR #53](https://github.com/richard-mauri/pittsburg-saildata/pull/53), Issue #51 closed, prior unrelated branch cleanup not part of PR #55. GPS Map integration remains separate.
 
 ## Current contracts and acceptance
 
@@ -14,4 +25,4 @@ Preserve NOAA observed wind vs predicted currents, independent selected location
 
 ## Owner handoff
 
-Owner Mac ~/projects/sailing-go. After verified merge, guarded checkout main, fast-forward, build/test once with ./devbuild.sh and verify ./sailing-go -version. Actual local status inaccessible; preserve private generation, activity configuration and unpushed work. Running binary not changed by FINISH; restart ./sailgo.sh only on separate authorization. Live authenticated weather regression and production GPS Map acceptance remain separate; use ordinary requests. No tags/releases or acquisition.
+Owner Mac ~/projects/sailing-go. After verified PR #55 merge, guarded checkout main, fast-forward, safely delete only the integrated PR #55 branch, build/test once with ./devbuild.sh and verify ./sailing-go -version (1.20.0/v449). Follow exact merge/branch evidence and cleanup command in PR metadata. Actual local status inaccessible; preserve private generation, activity configuration and unpushed work. Running binary not changed by FINISH; restart ./sailgo.sh only on separate authorization. Live authenticated weather regression and production GPS Map acceptance remain separate; use ordinary requests. No tags/releases or acquisition.
