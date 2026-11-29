@@ -1,6 +1,6 @@
 # Mauri's Weather & Water Conditions — architecture contract
 
-Implemented architecture, including the active POI candidate where identified, not a development history. Inspect source and call sites before changing a contract. Historical experiments and superseded designs remain in Git and closed Issues/PRs.
+Implemented architecture for the 1.19.0 source baseline, not a development history. Running binary version is checked separately. Inspect source and call sites before changing a contract. Historical experiments and superseded designs remain in Git and closed Issues/PRs.
 
 ## Runtime and component ownership
 
@@ -101,4 +101,4 @@ See [POI API](docs/POI_API.md). Exact read-only route exemptions, independent bo
 
 Optional website enrichment: separate immutable index tied to exact reviewed base payload; explicit operator-reviewed SHA-256 required, invalid or absent enrichment leaves base POI service intact. Optional website is on the public record envelope, never the native seven-field waypoint. No upstream website requests.
 
-The normal `sailgo.sh` launcher supplies the reviewed generation path, website digest and `SAILING_POI_MARINE_ASSET`, which points at the existing hash-pinned asset 14 (465 scoped records: 234 marina, 151 boat ramp, 80 marine fuel; no pumpout). The common loader has no preview token or binding restrictions. Combined source-aware version, stable ordered bounded records and actual credits; the same GET/OPTIONS CORS permits the production GPS Map origin and exact Cloudflare branch preview origin. Other protected routes, asset, caches and generator are unchanged. Source obligations and actual publication approval remain separate (see docs/POI_DATA_NOTICES.md).
+The normal `sailgo.sh` launcher supplies the reviewed generation path, website digest and `SAILING_POI_MARINE_ASSET`, which points at the existing hash-pinned asset 14 (465 scoped records: 234 marina, 151 boat ramp, 80 marine fuel; no pumpout). The common loader has no preview token or binding restrictions. Combined source-aware version, stable ordered bounded records and actual credits; the same GET/OPTIONS CORS permits the production GPS Map origin and exact Cloudflare branch preview origin. Other protected routes, asset, caches and generator are unchanged. Source obligations and operational approval remain separate (see docs/POI_DATA_NOTICES.md).

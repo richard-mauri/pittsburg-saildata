@@ -69,7 +69,7 @@ func TestSailingReporterHomepageWireProtocol(t *testing.T){
 }
 
 func TestSailingReporterDoesNotMutateWeatherContracts(t *testing.T){
- if appVersion!="1.18.0"{t.Fatal("semantic app version changed")}
+ if appVersion!="1.19.0"{t.Fatal("semantic app version changed")}
  if buildVersion!="v446"{t.Fatal("expected next development build lineage")}
  if os.Getenv("SAILING_ACTIVITY_URL")=="" && sailingActivityConfigured(){t.Fatal("unexpected reporter configuration")}
 }
