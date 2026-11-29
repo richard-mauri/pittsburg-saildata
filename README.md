@@ -61,4 +61,4 @@ Launch Sailing Outlook from [Homepage](https://home.themauris.org/). Verified pe
 
 For architecture and contributors, see [ARCHITECTURE.md](ARCHITECTURE.md), [DEVELOPMENT.md](DEVELOPMENT.md), [CURRENT_WORK.md](CURRENT_WORK.md), and [AGENTS.md](AGENTS.md). The README describes user-facing behavior rather than PR status or cache maintenance.
 
-Preview and production use the same configured POI service. Activation is separately authorized; see the API and source notices for outstanding source obligations.
+Production GPS Map and originless public reads work without preview configuration. Additional exact GPS Map Pages preview origins require the operator-controlled startup variable `SAILING_POI_ALLOWED_ORIGINS`; no preview is enabled by default. See the [POI API](docs/POI_API.md) for configuration and cleanup. Activation is separately authorized; source obligations remain distinct.

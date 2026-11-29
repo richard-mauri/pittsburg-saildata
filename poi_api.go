@@ -27,7 +27,6 @@ import (
 
 const (
  poiOrigin = "https://gps.themauris.org"
- poiCloudflareOrigin = "https://feature-issue-62-poi-browser.sailing-gps-map.pages.dev"
  poiStatusPath = "/api/poi/status"
  poiCategoriesPath = "/api/poi/categories"
  poiBBoxPath = "/api/poi/bbox"
@@ -106,6 +105,7 @@ type poiSearcher interface {
  Close() error
 }
 type poiService struct {
+ allowedOrigins map[string]bool // Set once before serving; nil means production only.
  reader poiSearcher
  manifest poigrid.Manifest
  websites map[string]string
@@ -175,10 +175,10 @@ func poiError(w http.ResponseWriter,status int,msg string){
  w.WriteHeader(status)
  _=json.NewEncoder(w).Encode(struct{Error string `json:"error"`}{msg})
 }
-func poiCORS(w http.ResponseWriter,r *http.Request)bool{
+func(p *poiService)poiCORS(w http.ResponseWriter,r *http.Request)bool{
  h:=w.Header();h.Add("Vary","Origin")
  origins:=r.Header.Values("Origin")
- if len(origins)>1||(len(origins)==1&&origins[0]!=poiOrigin&&origins[0]!=poiCloudflareOrigin){poiError(w,403,"origin not allowed");return false}
+ if len(origins)>1||(len(origins)==1&&origins[0]!=poiOrigin&&!p.allowedOrigins[origins[0]]){poiError(w,403,"origin not allowed");return false}
  if len(origins)==1{h.Set("Access-Control-Allow-Origin",origins[0]);h.Set("Access-Control-Expose-Headers","ETag, Retry-After")}
  if r.Method==http.MethodOptions{
   h.Add("Vary","Access-Control-Request-Method");h.Add("Vary","Access-Control-Request-Headers")
@@ -286,7 +286,7 @@ func(p *poiService)ServeHTTP(w http.ResponseWriter,r *http.Request){
  known:=false;for _,path:=range poiPaths{if r.URL.Path==path{known=true;break}}
  if !known{poiError(w,404,"not found");return}
  if r.Method!=http.MethodGet&&r.Method!=http.MethodOptions{w.Header().Set("Allow","GET, OPTIONS");poiError(w,405,"method not allowed");return}
- if !poiCORS(w,r){return}
+ if !p.poiCORS(w,r){return}
  if len(r.URL.RawQuery)>1024||r.ContentLength!=0||len(r.TransferEncoding)>0{poiError(w,400,"invalid request");return}
  n:=0;for _,v:=range r.Header.Values("If-None-Match"){n+=len(v)};if n>4096{poiError(w,400,"invalid validator");return}
  var q poigrid.Query

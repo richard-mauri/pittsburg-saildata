@@ -26,7 +26,9 @@ func TestMarineAssetAndCommonPOIHTTP(t *testing.T) {
   return poigrid.Result{Records: []json.RawMessage{poiTestRecord("coffee","poi-ovt-a")}},nil
  })
  p.marine = m
- for _, origin := range []string{"", poiOrigin, poiCloudflareOrigin} {
+ p.allowedOrigins, err = parsePOIAllowedOrigins(`["`+poiPreviewFixture+`"]`)
+ if err != nil { t.Fatal(err) }
+ for _, origin := range []string{"", poiOrigin, poiPreviewFixture} {
   h := map[string]string{}
   if origin != "" { h["Origin"] = origin }
   w := poiTestRequest(p,"GET",poiStatusPath,h)
@@ -54,12 +56,14 @@ func TestMarineAssetAndCommonPOIHTTP(t *testing.T) {
  // for the remaining independent assertions.
  p = poiTestService(func(_ context.Context,q poigrid.Query)(poigrid.Result,error){return poigrid.Result{Records:[]json.RawMessage{poiTestRecord("coffee","poi-ovt-a")}},nil})
  p.marine=m
+ p.allowedOrigins, err = parsePOIAllowedOrigins(`["`+poiPreviewFixture+`"]`)
+ if err != nil { t.Fatal(err) }
  w := poiTestRequest(p,"GET",poiTestBBox+"&category=marina&limit=1",nil)
  var out poiBBoxResponse
  if w.Code != 200 || json.Unmarshal(w.Body.Bytes(),&out) != nil || !out.Truncated || len(out.Records) != 1 { t.Fatal("global limit",w.Code) }
- w = poiTestRequest(p,"OPTIONS",poiBBoxPath,map[string]string{"Origin":poiCloudflareOrigin,"Access-Control-Request-Method":"GET","Access-Control-Request-Headers":"If-None-Match"})
- if w.Code != 204 || w.Header().Get("Access-Control-Allow-Origin") != poiCloudflareOrigin || w.Header().Get("Access-Control-Allow-Credentials") != "" { t.Fatal("preview preflight",w.Code,w.Header()) }
- for _, origin := range []string{"https://other.pages.dev","https://feature-issue-62-poi-browser.sailing-gps-map.pages.dev.evil.example","null"} {
+ w = poiTestRequest(p,"OPTIONS",poiBBoxPath,map[string]string{"Origin":poiPreviewFixture,"Access-Control-Request-Method":"GET","Access-Control-Request-Headers":"If-None-Match"})
+ if w.Code != 204 || w.Header().Get("Access-Control-Allow-Origin") != poiPreviewFixture || w.Header().Get("Access-Control-Allow-Credentials") != "" { t.Fatal("preview preflight",w.Code,w.Header()) }
+ for _, origin := range []string{"https://other.pages.dev","https://preview.sailing-gps-map.pages.dev.evil.example","null"} {
   w = poiTestRequest(p,"GET",poiStatusPath,map[string]string{"Origin":origin})
   if w.Code != 403 || w.Header().Get("Access-Control-Allow-Origin") != "" { t.Fatal("unexpected origin",origin,w.Code) }
  }
