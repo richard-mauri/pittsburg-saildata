@@ -1127,7 +1127,7 @@ body.map-resizing{cursor:ns-resize!important;user-select:none!important}
   var saildroneLayer = null;
   var saildroneStatusSummary = {
     total: 0,
-    stale: 0,
+    catalogFailed: false,
     failed: 0,
     oldestAgeHours: null
   };
@@ -1205,11 +1205,15 @@ body.map-resizing{cursor:ns-resize!important;user-select:none!important}
       if (latLng && viewBounds.contains(latLng)) visible++;
     });
 
+    if (saildroneStatusSummary.catalogFailed) {
+      setSaildroneStatus("NOAA PMEL Saildrone catalog unavailable", true);
+      return;
+    }
     if (total === 0) {
       setSaildroneStatus(
-        "NOAA PMEL Saildrone · no platform positions returned" +
+        "NOAA PMEL Saildrone · 0 vehicles with observations in the past 72 h" +
         (saildroneStatusSummary.failed
-          ? " · " + saildroneStatusSummary.failed + " configured datasets unavailable"
+          ? " · " + saildroneStatusSummary.failed + " datasets unavailable"
           : ""),
         true
       );
@@ -1218,17 +1222,14 @@ body.map-resizing{cursor:ns-resize!important;user-select:none!important}
 
     var parts = [
       "NOAA PMEL Saildrone",
-      total + " latest platform position" + (total === 1 ? "" : "s"),
+      total + " vehicle" + (total === 1 ? "" : "s"),
       visible + " visible in current map view"
     ];
 
     var oldestLabel = formatSaildroneAgeHours(saildroneStatusSummary.oldestAgeHours);
     if (oldestLabel) parts.push("oldest observation " + oldestLabel);
-    if (saildroneStatusSummary.stale) {
-      parts.push(saildroneStatusSummary.stale + " older than 72 h");
-    }
     if (saildroneStatusSummary.failed) {
-      parts.push(saildroneStatusSummary.failed + " configured datasets unavailable");
+      parts.push(saildroneStatusSummary.failed + " datasets unavailable");
     }
 
     setSaildroneStatus(parts.join(" · "), false);
@@ -1278,7 +1279,6 @@ body.map-resizing{cursor:ns-resize!important;user-select:none!important}
 
     var observations = Array.isArray(payload && payload.observations) ? payload.observations : [];
     var plotted = 0;
-    var stale = 0;
     var oldestAgeHours = null;
 
     observations.forEach(function(obs) {
@@ -1288,7 +1288,6 @@ body.map-resizing{cursor:ns-resize!important;user-select:none!important}
 
       var ageHours = Number(obs.age_hours);
       if (Number.isFinite(ageHours)) {
-        if (ageHours > 72) stale++;
         if (oldestAgeHours === null || ageHours > oldestAgeHours) oldestAgeHours = ageHours;
       }
 
@@ -1307,7 +1306,7 @@ body.map-resizing{cursor:ns-resize!important;user-select:none!important}
     saildroneLayer.addTo(map);
     saildroneStatusSummary = {
       total: plotted,
-      stale: stale,
+      catalogFailed: !!(payload && payload.catalog_error),
       failed: Array.isArray(payload && payload.errors) ? payload.errors.length : 0,
       oldestAgeHours: oldestAgeHours
     };
@@ -1318,7 +1317,7 @@ body.map-resizing{cursor:ns-resize!important;user-select:none!important}
     mapState.saildroneVisible = !!visible;
     if (!mapState.saildroneVisible) {
       if (saildroneLayer && map.hasLayer(saildroneLayer)) map.removeLayer(saildroneLayer);
-      saildroneStatusSummary = {total:0, stale:0, failed:0, oldestAgeHours:null};
+      saildroneStatusSummary = {total:0, catalogFailed:false, failed:0, oldestAgeHours:null};
       setSaildroneStatus("", false);
       return;
     }

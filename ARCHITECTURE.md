@@ -38,6 +38,8 @@ Return to Homepage is a same-tab native link in the shared banner; do not duplic
 
 **Forecasts and overlays** (marine/point weather, wind barbs, radar, smoke/fire, pressure, temperature, swell and other layers) are separate products with differing coverage, timeliness and provenance. Never present one as another.
 
+The protected, on-demand `/saildrone-observations` feed caches each refresh for 15 minutes. It reads datasetID, title and dataStructure from the PMEL generic ERDDAP allDatasets table and selects table datasets with Saildrone in the title or an sd-number deployment ID. Four workers at most fetch latest observations. Eligibility uses observation time through 72 hours inclusive. Catalog maxTime can be absent on active deployments. For repeated vehicle IDs, the newest eligible observation wins, with dataset ID breaking timestamp ties. Dataset errors accompany successful rows. A catalog error is reported separately from a successful empty result.
+
 ## Selection, UI and routes
 
 Clicking a map point selects the sailing location. **Panning, zooming, or Center Map must not change that selected location.** Preserve automatic and explicitly overridden `station=` behavior, while current-station matching stays independent. Preserve Conditions Now and Planning and Details, history charts/tables, units, warnings, responsive layout, overlays, markers and popovers.

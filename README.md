@@ -19,6 +19,8 @@ Moving or zooming the map changes the view; **clicking a location** changes the 
 
 **Forecasts and map layers** may include marine/point weather, radar, pressure, temperature, smoke/fire, wind barbs and swell depending on coverage and upstream availability. These are distinct from observations and tidal-current predictions.
 
+**Saildrone Observations** shows the latest position per vehicle reported within 72 hours by a Saildrone deployment in the public NOAA PMEL catalog. Enable it under Map Overlays → Observations. The status gives the vehicle count and identifies unavailable datasets or a catalog failure. Coverage depends on observations published by PMEL.
+
 ## Main views and interfaces
 
 - **Conditions Now:** concise current conditions and Bottom Line.

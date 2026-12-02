@@ -35,7 +35,7 @@ import (
 
 const (
 	appVersion                      = "1.20.1"
-	buildVersion                    = "v452"
+	buildVersion                    = "v453"
 	defaultWindStation              = "PSBC1"
 	windDistanceWarningNM           = 10.0
 	defaultCurrentDistanceWarningNM = 15.0
@@ -118,6 +118,7 @@ type SaildroneFeed struct {
 	Updated      string                 `json:"updated"`
 	Source       string                 `json:"source"`
 	Observations []SaildroneObservation `json:"observations"`
+	CatalogError string                 `json:"catalog_error,omitempty"`
 	Errors       []string               `json:"errors,omitempty"`
 }
 
@@ -436,7 +437,7 @@ func fetchLatestSaildroneObservation(client *http.Client, datasetID, mission str
 	result.Time = stringAt("time")
 	result.DroneID = stringAt(droneIDVar)
 	if result.DroneID == "" {
-		if m := regexp.MustCompile(`^sd([0-9]+)_`).FindStringSubmatch(datasetID); len(m) == 2 {
+		if m := saildroneDatasetID.FindStringSubmatch(datasetID); len(m) == 2 {
 			result.DroneID = m[1]
 		} else {
 			result.DroneID = datasetID
@@ -476,93 +477,19 @@ func fetchLatestSaildroneObservation(client *http.Client, datasetID, mission str
 		result.WavePeriodS = v
 	}
 
-	if t, err := time.Parse(time.RFC3339Nano, result.Time); err == nil {
-		age := time.Since(t.UTC()).Hours()
-		if age < 0 {
-			age = 0
-		}
-		result.AgeHours = age
-	}
-
 	return result, nil
 }
 
 func fetchNOAASaildroneFeed() SaildroneFeed {
 	saildroneCacheMu.Lock()
-	if !saildroneCacheAt.IsZero() && time.Since(saildroneCacheAt) < 15*time.Minute {
-		cached := saildroneCachePayload
-		saildroneCacheMu.Unlock()
-		return cached
+	defer saildroneCacheMu.Unlock()
+	if time.Since(saildroneCacheAt) < 15*time.Minute {
+		return saildroneCachePayload
 	}
-	saildroneCacheMu.Unlock()
-
-	datasets := []struct {
-		ID      string
-		Mission string
-	}{
-		{"sd1033_tpos_2026", "TPOS Niño 3.4"},
-		{"sd1077_tpos_2026", "TPOS Niño 3.4"},
-		{"sd1080_tpos_2026", "TPOS Niño 3.4"},
-		{"sd1090_tpos_2026", "TPOS Niño 3.4"},
-		{"sd1030_hurricane_2026", "Atlantic Hurricane Monitoring"},
-		{"sd1040_hurricane_2026", "Atlantic Hurricane Monitoring"},
-		{"sd1045_hurricane_2026", "Atlantic Hurricane Monitoring"},
-		{"sd1057_hurricane_2026", "Atlantic Hurricane Monitoring"},
-		{"sd1068_hurricane_2026", "Atlantic Hurricane Monitoring"},
-		{"sd1069_hurricane_2026", "Atlantic Hurricane Monitoring"},
-		{"sd1074_hurricane_2026", "Atlantic Hurricane Monitoring"},
-		{"sd1083_hurricane_2026", "Atlantic Hurricane Monitoring"},
-		{"sd1084_hurricane_2026", "Atlantic Hurricane Monitoring"},
-		{"sd1091_hurricane_2026", "Atlantic Hurricane Monitoring"},
-	}
-
 	client := &http.Client{Timeout: 18 * time.Second}
-	type item struct {
-		obs SaildroneObservation
-		err error
-	}
-	ch := make(chan item, len(datasets))
-	sem := make(chan struct{}, 4)
-	var wg sync.WaitGroup
-
-	for _, ds := range datasets {
-		ds := ds
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
-			sem <- struct{}{}
-			obs, err := fetchLatestSaildroneObservation(client, ds.ID, ds.Mission)
-			<-sem
-			ch <- item{obs: obs, err: err}
-		}()
-	}
-	wg.Wait()
-	close(ch)
-
-	feed := SaildroneFeed{
-		Updated: time.Now().UTC().Format(time.RFC3339),
-		Source:  "NOAA PMEL public ERDDAP Saildrone datasets",
-	}
-	for entry := range ch {
-		if entry.err != nil {
-			feed.Errors = append(feed.Errors, entry.obs.DatasetID+": "+entry.err.Error())
-			continue
-		}
-		feed.Observations = append(feed.Observations, entry.obs)
-	}
-	sort.Slice(feed.Observations, func(i, j int) bool {
-		if feed.Observations[i].Mission != feed.Observations[j].Mission {
-			return feed.Observations[i].Mission < feed.Observations[j].Mission
-		}
-		return feed.Observations[i].DroneID < feed.Observations[j].DroneID
-	})
-	sort.Strings(feed.Errors)
-
-	saildroneCacheMu.Lock()
+	saildroneCachePayload = loadSaildroneFeed(client, time.Now().UTC())
 	saildroneCacheAt = time.Now()
-	saildroneCachePayload = feed
-	saildroneCacheMu.Unlock()
-	return feed
+	return saildroneCachePayload
 }
 
 var alertCaliforniaDiagnosticSerial uint64
