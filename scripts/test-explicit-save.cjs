@@ -496,6 +496,15 @@ async function run(){
   };
   vm.runInContext(realEventOperations,ui.ctx);
   assert.equal(typeof ui.ctx.document.changeHandler,'function');
+  // First visit has no saved snapshot; the registry must not be shadowed by the result object.
+  controls['map-cluster-markers']={checked:false};
+  let initial=ui.ctx.settingsFromPage(null);
+  assert.equal(initial.params.wind_unit,'kts');
+  assert.equal(initial.params.alertcalifornia_mode,'all');
+  controls['map-cluster-markers'].checked=true;
+  initial=ui.ctx.settingsFromPage(initial);
+  assert.equal(initial.params.alertcalifornia_mode,'clustered');
+  delete controls['map-cluster-markers'];
   radio.value='nautical';
   ui.ctx.document.changeHandler({target:radio});
   assert.equal(ui.ctx.dirty,true,'real DOM Street -> Nautical must be dirty');

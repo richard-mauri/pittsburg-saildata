@@ -128,16 +128,16 @@
   window.addEventListener("sailing-session-invalid",function(){signedIn=false;bearer="";clearSession(handoffKey);SuiteBannerStatus.setText("Browser-only mode");status("Session expired or revoked — Sign in again");requireSignIn();});
   function settingsFromPage(fallback) {
     const source = new URL(location.href).searchParams;
-    const urlParams = {};
+    const pageParams = {};
     // Retain preferences not represented on this view (such as map controls).
-    if (fallback && fallback.params) Object.assign(urlParams, fallback.params);
+    if (fallback && fallback.params) Object.assign(pageParams, fallback.params);
     urlParams.forEach(function (key) {
-      if (source.has(key)) urlParams[key] = source.get(key).slice(0,256);
+      if (source.has(key)) pageParams[key] = source.get(key).slice(0,256);
     });
     Object.entries(controlIDs).forEach(function (entry) {
       const element = document.getElementById(entry[0]);
       if (element && controlOptions[entry[1]].includes(controlValue(element,entry[1])))
-        urlParams[entry[1]] = controlValue(element,entry[1]);
+        pageParams[entry[1]] = controlValue(element,entry[1]);
     });
     const mapOverlays = Object.assign({}, fallback ? fallback.overlays : {});
     overlays.forEach(function (id) {
@@ -150,7 +150,7 @@
       if (cat && /^[a-z_]+$/.test(cat) && cat.length <= 48) categories[cat] = !!el.checked;
     });
     const selected = document.querySelector('input[name="map-type"]:checked');
-    return {schema:1,params:urlParams,overlays:mapOverlays,
+    return {schema:1,params:pageParams,overlays:mapOverlays,
       mapType:selected ? selected.value : (fallback ? fallback.mapType : ""),
       marineCategories:categories};
   }
