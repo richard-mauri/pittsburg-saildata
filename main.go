@@ -34,8 +34,8 @@ import (
 )
 
 const (
-	appVersion                      = "1.20.1"
-	buildVersion                    = "v458"
+	appVersion                      = "1.21.0"
+	buildVersion                    = "v459"
 	defaultWindStation              = "PSBC1"
 	windDistanceWarningNM           = 10.0
 	defaultCurrentDistanceWarningNM = 15.0
