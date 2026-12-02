@@ -1,17 +1,15 @@
 # CURRENT_WORK — SailingGo
 
-## Saildrone observations
+## Active candidate
 
-[Issue #60](https://github.com/richard-mauri/pittsburg-saildata/issues/60), [draft PR #61](https://github.com/richard-mauri/pittsburg-saildata/pull/61), branch `fix/issue-60`, base `main` at `4cbcb4f20ee79da396fceb90446cf453dc5cc6a9` (1.20.1/v452). NEXT authorizes implementation, draft PR and CI. Production returned 11 unknown dataset IDs out of 14. Replace the fixed list with public PMEL catalog discovery, select the latest recent observation per vehicle, preserve partial successes and distinguish source failure from a successful empty result. Individual markers and selection behavior are outside the fix.
+[Issue #60](https://github.com/richard-mauri/pittsburg-saildata/issues/60), [draft PR #61](https://github.com/richard-mauri/pittsburg-saildata/pull/61), branch `fix/issue-60`, base main `4cbcb4f20ee79da396fceb90446cf453dc5cc6a9` (1.20.1/v452). Owner reported the feed correction works; screenshot showed v453, not verified v454. Owner NEXT extends the same PR to shared clustering for Saildrone, ALERTCalifornia and Marine Places and consolidates units and the clustering checkbox into Settings. Candidate 1.20.1/v455; expected MINOR at FINISH due to additive Settings/shared clustering.
 
-All three requests (catalog, schema and observations) must use /pmel/erddap. The generic service missed Gulf and Pacific deployments despite zero errors in the owner’s three-vehicle feed. Preserve the protected route, units, individual markers, four concurrent dataset reads and 15-minute cache.
+PMEL science catalog discovery uses /pmel/erddap for catalog, schema and observations; 72-hour inclusive cutoff, four workers, deduplication, partial results, protected route and 15-minute cache unchanged. December 2 catalog yielded five recent unique vehicles. Prior v454 PR CI passed; not evidence for v455.
 
-## Integration and other work
+Settings retains explicit Save/Discard and the legacy `alertcalifornia_mode` key; default clustered, all disables grouping globally. Shared grouping is separate per overlay; enabled marine categories can cluster together. Cluster member inspection retains original details. Viewport/count logic uses underlying observations; no provider refetch for grouping, no new dependencies or schema. Browser changes and tests in the report template, account client and regression scripts. README, ARCHITECTURE, DEVELOPMENT and checkpoint updated; AGENTS reviewed unchanged. No preview-specific configuration, launcher, authentication, persistence, data or operational changes.
 
-PR #58 merged at the base above. Preserve its canonical POI preview-origin rules, regional data and fixed public-read boundaries. Issue #54 is closed. Open separate work includes #32 (street tile seams), #56 (Safari sign-in) and #59 (POI source coverage). Operational constraints and previously verified datasets belong in ARCHITECTURE.md and DEVELOPMENT.md. The owner's local worktree, deployed build and new live Safari acceptance are unverified.
+## Verification and next action
 
-## Candidate and verification
+Review exact-head CI on PR #61; do not treat pending checks or prior success as a pass. Owner Mac divergence unknown. After passing checks, guarded checkout/build using DEVELOPMENT.md, then separate owner-authorized launch and Safari acceptance of both report modes, Settings and all three layers. No merge/restart without respective approval.
 
-Candidate 1.20.1/v454. On December 2 the science catalog contained 557 datasets, including 139 matching tables. 134 had an end time older than 72 hours. The five remaining tables had null end times. All five returned recent observations: SD1057 in the Gulf of Mexico and SD1033, SD1077, SD1080 and SD1090 in the Pacific. An absent or unreadable end time always triggers observation lookup. Fixtures verify the service path on all requests, archive pruning, the inclusive cutoff, duplicate deployments, partial failure and successful empty coverage. README, ARCHITECTURE, DEVELOPMENT and this checkpoint reflect the corrected source. AGENTS remains current.
-
-Exact-head CI status is recorded on draft PR #61. Owner to check local divergence, run the documented development build and verify Safari against current upstream data after separately authorized launch. Merge and restart require their respective owner approvals.
+Separate open work: #32 street tile seams, #56 Safari sign-in, #59 POI coverage. Preserve PR #58 canonical POI rules, regional data and public-read boundaries; #54 closed.

@@ -14,8 +14,11 @@
   // the same schema-1 params record but must not trigger report navigation.
   const urlParams = ["lat","lon","station","current_station","bin","wind_unit","distance_unit","wind_hours","map_center_lat","map_center_lon","map_zoom","map_layer","planning_start","planning_end","caution_ebb","caution_flood","max_ebb","max_flood","planning_buffer","current_distance_warning","current_days"];
   const controlDefaults = {"swell_playback_speed":"1","swell_playback_step":"3","alertcalifornia_mode":"clustered"};
-  const controlIDs = {"map-swell-playback-speed":"swell_playback_speed","map-swell-playback-step":"swell_playback_step","map-alertcalifornia-mode":"alertcalifornia_mode"};
+  const controlIDs = {"map-swell-playback-speed":"swell_playback_speed","map-swell-playback-step":"swell_playback_step","map-cluster-markers":"alertcalifornia_mode"};
   const controlOptions = {"swell_playback_speed":["0.5","1","2"],"swell_playback_step":["1","3","6"],"alertcalifornia_mode":["clustered","all"]};
+  // Keep the legacy stored key and values; the checkbox now applies to all marker overlays.
+  function controlValue(element,key) {return key==="alertcalifornia_mode" ? (element.checked?"clustered":"all") : element.value;}
+  function setControlValue(element,key,value) {if(key==="alertcalifornia_mode")element.checked=value==="clustered";else element.value=value;}
   const planningControls = {
     "planning-start":{key:"planning_start",defaultValue:"12:00",kind:"time"},
     "planning-end":{key:"planning_end",defaultValue:"17:00",kind:"time"},
@@ -73,7 +76,7 @@
   function status(value) { if (label) {label.textContent = value;label.hidden=!value;} }
   function signedInStatus(name, note) {SuiteBannerStatus.signedIn(name);status(note || "");}
   // The same explicit-save control is present on Conditions Now and Planning.
-  // It lives in the existing preference toolbar alongside Wind/Distance units.
+  // It lives in the preference toolbar alongside Settings.
   const saveRow = document.querySelector(".page-preferences");
   const saveButton = document.createElement("button");
   saveButton.id = "sailing-save-changes";
@@ -133,8 +136,8 @@
     });
     Object.entries(controlIDs).forEach(function (entry) {
       const element = document.getElementById(entry[0]);
-      if (element && controlOptions[entry[1]].includes(element.value))
-        urlParams[entry[1]] = element.value;
+      if (element && controlOptions[entry[1]].includes(controlValue(element,entry[1])))
+        urlParams[entry[1]] = controlValue(element,entry[1]);
     });
     const mapOverlays = Object.assign({}, fallback ? fallback.overlays : {});
     overlays.forEach(function (id) {
@@ -286,8 +289,8 @@
         if (!element) return;
         const value = controlOptions[entry[1]].includes(data.params[entry[1]])
           ? data.params[entry[1]] : controlDefaults[entry[1]];
-        if (element.value !== value) {
-          element.value = value;
+        if (controlValue(element,entry[1]) !== value) {
+          setControlValue(element,entry[1],value);
           element.dispatchEvent(new Event("change",{bubbles:true}));
         }
       });
@@ -646,9 +649,10 @@
     }
     if (Object.prototype.hasOwnProperty.call(controlIDs,target.id)) {
       const key = controlIDs[target.id];
-      if (!controlOptions[key].includes(target.value)) return;
-      if (target.value === controlDefaults[key]) delete next.params[key];
-      else next.params[key] = target.value;
+      const value = controlValue(target,key);
+      if (!controlOptions[key].includes(value)) return;
+      if (value === controlDefaults[key]) delete next.params[key];
+      else next.params[key] = value;
     }
     if (target.id === "current-days-picker") {
       // The chart refreshes by fetch + history.pushState, without a full
