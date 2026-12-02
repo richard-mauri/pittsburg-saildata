@@ -35,7 +35,7 @@ import (
 
 const (
 	appVersion                      = "1.20.1"
-	buildVersion                    = "v453"
+	buildVersion                    = "v454"
 	defaultWindStation              = "PSBC1"
 	windDistanceWarningNM           = 10.0
 	defaultCurrentDistanceWarningNM = 15.0
@@ -176,7 +176,7 @@ func saildroneFloat(v interface{}) (float64, bool) {
 }
 
 func fetchSaildroneVariableNames(client *http.Client, datasetID string) (map[string]bool, error) {
-	remoteURL := "https://data.pmel.noaa.gov/generic/erddap/info/" +
+	remoteURL := saildroneERDDAP + "/info/" +
 		url.PathEscape(datasetID) + "/index.json"
 
 	req, err := http.NewRequest(http.MethodGet, remoteURL, nil)
@@ -357,7 +357,7 @@ func fetchLatestSaildroneObservation(client *http.Client, datasetID, mission str
 		}
 	}
 
-	remoteURL := "https://data.pmel.noaa.gov/generic/erddap/tabledap/" +
+	remoteURL := saildroneERDDAP + "/tabledap/" +
 		url.PathEscape(datasetID) + ".json?" +
 		strings.Join(vars, ",") +
 		"&orderByMax(%22time%22)"

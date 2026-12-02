@@ -12,7 +12,8 @@ import (
 	"time"
 )
 
-const saildroneCatalogURL = "https://data.pmel.noaa.gov/generic/erddap/tabledap/allDatasets.json?datasetID,title,dataStructure"
+const saildroneERDDAP = "https://data.pmel.noaa.gov/pmel/erddap"
+const saildroneCatalogURL = saildroneERDDAP + "/tabledap/allDatasets.json?datasetID,title,dataStructure,maxTime"
 const saildroneRecentWindow = 72 * time.Hour
 
 var saildroneDatasetID = regexp.MustCompile(`(?i)^sd([0-9]+)_`)
@@ -24,7 +25,7 @@ type saildroneDataset struct {
 
 // Request explicit columns in order. Ongoing missions can have a null catalog
 // maxTime, so use the timestamp in the observation itself to determine age.
-func discoverSaildroneDatasets(client *http.Client) ([]saildroneDataset, error) {
+func discoverSaildroneDatasets(client *http.Client, now time.Time) ([]saildroneDataset, error) {
 	req, err := http.NewRequest(http.MethodGet, saildroneCatalogURL, nil)
 	if err != nil {
 		return nil, err
@@ -54,16 +55,22 @@ func discoverSaildroneDatasets(client *http.Client) ([]saildroneDataset, error) 
 	if err := json.Unmarshal(body, &payload); err != nil {
 		return nil, err
 	}
-	if strings.Join(payload.Table.ColumnNames, ",") != "datasetID,title,dataStructure" || payload.Table.Rows == nil {
+	if strings.Join(payload.Table.ColumnNames, ",") != "datasetID,title,dataStructure,maxTime" || payload.Table.Rows == nil {
 		return nil, fmt.Errorf("unexpected PMEL catalog schema")
 	}
 	var datasets []saildroneDataset
 	for _, row := range payload.Table.Rows {
-		if len(row) != 3 {
+		if len(row) != 4 {
 			return nil, fmt.Errorf("incomplete PMEL catalog row")
 		}
 		id, title := row[0], row[1]
 		if row[2] == "table" && (strings.Contains(strings.ToLower(title), "saildrone") || saildroneDatasetID.MatchString(id)) {
+			// Skip only archives whose published upper bound is already stale.
+			// Missing or unparseable bounds require reading the latest observation.
+			end, err := time.Parse(time.RFC3339Nano, row[3])
+			if err == nil && now.Sub(end) > saildroneRecentWindow {
+				continue
+			}
 			datasets = append(datasets, saildroneDataset{id, title})
 		}
 	}
@@ -76,7 +83,7 @@ func loadSaildroneFeed(client *http.Client, now time.Time) SaildroneFeed {
 		Source:       "NOAA PMEL public ERDDAP Saildrone datasets",
 		Observations: []SaildroneObservation{},
 	}
-	datasets, err := discoverSaildroneDatasets(client)
+	datasets, err := discoverSaildroneDatasets(client, now)
 	if err != nil {
 		feed.CatalogError = err.Error()
 		return feed

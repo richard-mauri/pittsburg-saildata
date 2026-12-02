@@ -51,7 +51,7 @@ As verified admin open Map Overlays → Tile Diagnostics; default off, enable/di
 
 ## Saildrone coverage acceptance
 
-The root tests exercise catalog discovery and partial failures using HTTP fixtures. In signed-in Safari, enable Saildrone Observations and compare the protected feed with the PMEL generic ERDDAP allDatasets catalog. Check the latest observation time for each matching table, including entries with no catalog end time, and count unique vehicles within 72 hours. Check the displayed vehicle and failure counts. Counts vary with upstream publication.
+The root tests exercise catalog discovery and partial failures using HTTP fixtures. In signed-in Safari, enable Saildrone Observations and compare the protected feed with the [PMEL science catalog](https://data.pmel.noaa.gov/pmel/erddap/tabledap/allDatasets.html). Skip table datasets with a known end time older than 72 hours. Check the latest observation time on the same service for remaining matching tables, including entries with no catalog end time, and count unique vehicles within 72 hours. Check the displayed vehicle and failure counts. Counts vary with upstream publication.
 
 ## Radar frame acceptance (Issue #54)
 
