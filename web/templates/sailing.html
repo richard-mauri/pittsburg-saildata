@@ -1265,11 +1265,11 @@ body.map-resizing{cursor:ns-resize!important;user-select:none!important}
 
     return "<strong>Saildrone " + escapeHTML(String(obs.drone_id || "")) + "</strong>" +
       "<div>" + escapeHTML(String(obs.mission || "")) + "</div>" +
-      (rows.length ? "<div style='margin-top:6px'>" + rows.join("<br>") + "</div>" : "") +
-      "<div style='margin-top:6px;color:#5f7380'>Observed " +
+      (rows.length ? "<div class='shared-marker-detail'>" + rows.join("<br>") + "</div>" : "") +
+      "<div class='shared-marker-meta'>Observed " +
       escapeHTML(String(obs.time || "time unavailable")) +
       (ageText ? " · " + escapeHTML(ageText) : "") +
-      "</div><div style='margin-top:5px;color:#5f7380'>NOAA PMEL public ERDDAP · moving research platform</div>";
+      "</div><div class='shared-marker-meta'>NOAA PMEL public ERDDAP · moving research platform</div>";
   }
 
   function redrawSaildroneMarkers() {
@@ -1528,7 +1528,7 @@ body.map-resizing{cursor:ns-resize!important;user-select:none!important}
         marker = L.circleMarker([item.lat,item.lon],{
           pane:options.pane || "overlayPane",radius:options.radius,color:"#ffffff",weight:options.weight,
           fillColor:item.color,fillOpacity:options.fillOpacity,bubblingMouseEvents:false
-        }).bindPopup(item.popup());
+        }).bindPopup(item.popup(),{className:"shared-marker-popup"});
       } else {
         var x=0,y=0;
         group.forEach(function(item){x+=item.x;y+=item.y;});

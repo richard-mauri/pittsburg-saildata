@@ -356,3 +356,30 @@ a.details-link:focus-visible { outline:2px solid var(--accent);outline-offset:5p
 }
 .shared-cluster-members details>div { padding:4px 8px 12px 20px;color:var(--ink); }
 .shared-cluster-members a { color:var(--accent); }
+
+/* Individual marker details share the report palette with the cluster dialog.
+   Scope Leaflet overrides to the shared marker renderer, not other map layers. */
+.shared-marker-popup .leaflet-popup-content-wrapper,
+.shared-marker-popup .leaflet-popup-tip {
+  background:var(--panel);color:var(--ink);
+}
+.shared-marker-popup .leaflet-popup-content-wrapper {
+  border:1px solid var(--border);border-radius:12px;
+}
+.shared-marker-popup .leaflet-popup-content {
+  font:inherit;font-size:.875rem;line-height:1.5;overflow-wrap:anywhere;
+  margin:16px 24px 16px 16px;
+}
+.shared-marker-popup a.leaflet-popup-close-button {
+  color:var(--muted);background:var(--panel);border-radius:8px;
+}
+.shared-marker-popup a.leaflet-popup-close-button:hover,
+.shared-marker-popup a.leaflet-popup-close-button:focus-visible {
+  color:var(--accent);background:var(--soft);
+}
+.shared-marker-popup a.leaflet-popup-close-button:focus-visible {
+  outline:2px solid var(--accent);outline-offset:-2px;
+}
+.shared-marker-popup .leaflet-popup-content a { color:var(--accent); }
+.shared-marker-detail,.shared-marker-meta { margin-top:6px; }
+.shared-marker-meta { color:var(--muted); }
