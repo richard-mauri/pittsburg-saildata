@@ -325,3 +325,61 @@ a.details-link:focus-visible { outline:2px solid var(--accent);outline-offset:5p
 @media(max-width:640px) {
   .sailing-save-status {text-align:left}
 }
+
+/* Cluster inspection reuses the report Settings dialog and suite palette.
+   Keep its title and Close action fixed while the bounded member body scrolls. */
+.shared-cluster-dialog {
+  width:min(520px,calc(100% - 32px));
+  max-height:calc(100vh - 32px);
+  max-height:calc(100dvh - 32px);
+  overflow:hidden;
+}
+.shared-cluster-dialog[open] { display:flex;flex-direction:column; }
+.shared-cluster-dialog .sailing-settings-head {
+  flex:0 0 auto;padding-bottom:12px;border-bottom:1px solid var(--border);
+}
+.shared-cluster-dialog .sailing-settings-head h2 { margin:0;overflow-wrap:anywhere; }
+.shared-cluster-dialog .sailing-settings-head form { margin:0;flex:none; }
+.shared-cluster-members {
+  flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;
+  overscroll-behavior:contain;scrollbar-gutter:stable;
+  color:var(--ink);background:var(--panel);overflow-wrap:anywhere;
+}
+.shared-cluster-members details { border-bottom:1px solid var(--border); }
+.shared-cluster-members summary {
+  cursor:pointer;font-weight:700;padding:12px 8px;min-height:44px;box-sizing:border-box;
+  color:var(--ink);
+}
+.shared-cluster-members summary:hover { background:var(--soft);color:var(--accent); }
+.shared-cluster-members summary:focus-visible,.shared-cluster-members:focus-visible {
+  outline:2px solid var(--accent);outline-offset:-2px;
+}
+.shared-cluster-members details>div { padding:4px 8px 12px 20px;color:var(--ink); }
+.shared-cluster-members a { color:var(--accent); }
+
+/* Individual marker details share the report palette with the cluster dialog.
+   Scope Leaflet overrides to the shared marker renderer, not other map layers. */
+.shared-marker-popup .leaflet-popup-content-wrapper,
+.shared-marker-popup .leaflet-popup-tip {
+  background:var(--panel);color:var(--ink);
+}
+.shared-marker-popup .leaflet-popup-content-wrapper {
+  border:1px solid var(--border);border-radius:12px;
+}
+.shared-marker-popup .leaflet-popup-content {
+  font:inherit;font-size:.875rem;line-height:1.5;overflow-wrap:anywhere;
+  margin:16px 24px 16px 16px;
+}
+.shared-marker-popup a.leaflet-popup-close-button {
+  color:var(--muted);background:var(--panel);border-radius:8px;
+}
+.shared-marker-popup a.leaflet-popup-close-button:hover,
+.shared-marker-popup a.leaflet-popup-close-button:focus-visible {
+  color:var(--accent);background:var(--soft);
+}
+.shared-marker-popup a.leaflet-popup-close-button:focus-visible {
+  outline:2px solid var(--accent);outline-offset:-2px;
+}
+.shared-marker-popup .leaflet-popup-content a { color:var(--accent); }
+.shared-marker-detail,.shared-marker-meta { margin-top:6px; }
+.shared-marker-meta { color:var(--muted); }

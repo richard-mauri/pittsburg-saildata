@@ -42,7 +42,7 @@ const checks=[...report.matchAll(/<input\b[^>]*type="checkbox"[^>]*>/g)];
 const boxIDs=checks.map(x=>x[0].match(/\bid="([^"]+)"/)?.[1]||x[0].match(/data-marine-category="([^"]+)"/)?.[1]);
 const expectedSelects=[
  'wind-unit-select','distance-unit-select','map-swell-playback-speed',
- 'map-swell-playback-step','map-alertcalifornia-mode','wind-reading-hours',
+ 'map-swell-playback-step','wind-reading-hours',
  'current-days-picker'];
 const expectedChecks=[
  'map-show-marine-zone','map-show-smoke','map-show-fire-perimeters','map-show-fire-detections',
@@ -50,7 +50,7 @@ const expectedChecks=[
  'map-show-inland-wind-barbs','map-show-pressure','map-show-swell','map-show-structure',
  'marinas','boatyards','fuel_docks','launch_ramps','ferry_terminals',
  'marine_supply','yacht_clubs','waterfront_restaurants','map-show-saildrone',
- 'map-show-alertcalifornia','show-tide-range-overlay'];
+ 'map-show-alertcalifornia','show-tide-range-overlay','map-cluster-markers'];
 assert.deepEqual(selects.sort(),expectedSelects.sort(),'all report dropdowns must have explicit preference coverage');
 assert.deepEqual(boxIDs.sort(),expectedChecks.sort(),'all report checkboxes must have explicit preference coverage');
 assert.ok(report.includes('document.dispatchEvent(new Event("sailing-current-chart-updated"))'),
@@ -496,6 +496,15 @@ async function run(){
   };
   vm.runInContext(realEventOperations,ui.ctx);
   assert.equal(typeof ui.ctx.document.changeHandler,'function');
+  // First visit has no saved snapshot; the registry must not be shadowed by the result object.
+  controls['map-cluster-markers']={checked:false};
+  let initial=ui.ctx.settingsFromPage(null);
+  assert.equal(initial.params.wind_unit,'kts');
+  assert.equal(initial.params.alertcalifornia_mode,'all');
+  controls['map-cluster-markers'].checked=true;
+  initial=ui.ctx.settingsFromPage(initial);
+  assert.equal(initial.params.alertcalifornia_mode,'clustered');
+  delete controls['map-cluster-markers'];
   radio.value='nautical';
   ui.ctx.document.changeHandler({target:radio});
   assert.equal(ui.ctx.dirty,true,'real DOM Street -> Nautical must be dirty');
@@ -597,19 +606,20 @@ async function run(){
   assert.equal(ui.ctx.dirty,false,'saved nondefault planning threshold restores clean state');
   delete ui.ctx.savedSnapshot.params.caution_flood;
 
-  // Exercise the remaining three report dropdowns using the real handler.
+  // Exercise the remaining report dropdowns and shared clustering checkbox using the real handler.
   for(const [id,nonDefault,baselineKey] of [
     ['map-swell-playback-speed','2','swell_playback_speed'],
     ['map-swell-playback-step','6','swell_playback_step'],
-    ['map-alertcalifornia-mode','all','alertcalifornia_mode'],
+    ['map-cluster-markers','all','alertcalifornia_mode'],
   ]){
-    const control={id,value:nonDefault,matches(){return false}};
+    const control={id,value:nonDefault,checked:false,matches(){return false}};
     ui.ctx.document.changeHandler({target:control});
     assert.equal(ui.ctx.dirty,true,id+' enables Save');
     const draft=ui.ctx.getJSON(guestMode?ui.ctx.guestDraftKey:ui.ctx.draftKey,false);
     assert.equal(draft.data.params[baselineKey],nonDefault,id+' stages exact value');
     assert.equal(ui.requests.length,0,id+' must not auto-save');
     control.value={swell_playback_speed:'1',swell_playback_step:'3',alertcalifornia_mode:'clustered'}[baselineKey];
+    control.checked=true;
     ui.ctx.document.changeHandler({target:control});
     assert.equal(ui.ctx.dirty,false,id+' returning to default clears dirty');
   }
@@ -629,7 +639,7 @@ async function run(){
   const controlValues={
     'map-swell-playback-speed':{value:'1'},
     'map-swell-playback-step':{value:'3'},
-    'map-alertcalifornia-mode':{value:'clustered'},
+    'map-cluster-markers':{checked:true},
     'show-tide-range-overlay':{checked:true},
   };
   Object.entries(controlValues).forEach(([id,el])=>el.dispatchEvent=e=>restoreEvents.push(id+':'+e.type));
@@ -642,7 +652,7 @@ async function run(){
   ui.ctx.restoreControlPreferences(savedForRestore,false);
   assert.equal(controlValues['map-swell-playback-speed'].value,'2');
   assert.equal(controlValues['map-swell-playback-step'].value,'6');
-  assert.equal(controlValues['map-alertcalifornia-mode'].value,'all');
+  assert.equal(controlValues['map-cluster-markers'].checked,false);
   assert.equal(controlValues['show-tide-range-overlay'].checked,false);
   assert.equal(restoreEvents.length,4,'restoration dispatches controller change events');
   // AJAX redraw reintroduces server-rendered planning defaults. Restore
