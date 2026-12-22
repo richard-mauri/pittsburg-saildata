@@ -729,15 +729,7 @@ func latestUsableWindTime(observations []Observation) (time.Time, bool) {
 	return latest.Time, true
 }
 
-func findNearestUsableWindStation(
-	lat float64,
-	lon float64,
-) (NDBCStation, []Observation, WindStationSelection, error) {
-	stations, err := getActiveNDBCStations()
-	if err != nil {
-		return NDBCStation{}, nil, WindStationSelection{}, err
-	}
-
+func nearbyWindStations(stations []NDBCStation, lat, lon float64) []windStationCandidate {
 	candidates := make([]windStationCandidate, 0, len(stations))
 	for _, station := range stations {
 		distance := distanceNM(lat, lon, station.Lat, station.Lon)
@@ -757,6 +749,20 @@ func findNearestUsableWindStation(
 	if len(candidates) > windStationMaxCandidates {
 		candidates = candidates[:windStationMaxCandidates]
 	}
+
+	return candidates
+}
+
+func findNearestUsableWindStation(
+	lat float64,
+	lon float64,
+) (NDBCStation, []Observation, WindStationSelection, error) {
+	stations, err := getActiveNDBCStations()
+	if err != nil {
+		return NDBCStation{}, nil, WindStationSelection{}, err
+	}
+
+	candidates := nearbyWindStations(stations, lat, lon)
 
 	selection := WindStationSelection{
 		Mode:         "nearest-usable",

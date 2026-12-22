@@ -2,13 +2,13 @@
 
 ## [Issue #62](https://github.com/richard-mauri/pittsburg-saildata/issues/62) · GPS Map point conditions
 
-NEXT authorized under Homepage policy 2.0.0. Branch [feature/issue-62](https://github.com/richard-mauri/pittsburg-saildata/tree/feature/issue-62) from main `8743d1e650c7fbdc027af59c1de3bde09462354c` (merged PR #61, 1.21.0/v459). Draft PR pending. No semantic increment until FINISH. Expected MINOR.
+NEXT authorized under Homepage policy 2.0.0. Branch [feature/issue-62](https://github.com/richard-mauri/pittsburg-saildata/tree/feature/issue-62) from main `8743d1e650c7fbdc027af59c1de3bde09462354c` (merged PR #61, 1.21.0/v459). [Draft PR #63](https://github.com/richard-mauri/pittsburg-saildata/pull/63) targets main. See PR for exact head and checks. No semantic increment until FINISH. Expected MINOR.
 
 One public, read-only GET for an explicitly selected point. Share the POI access policy. Resolve observed wind and predicted tidal current independently. The protected compact report can stop on wind failure and reports a future event speed. Use station routines and time-specific NOAA predictions instead. No GPS Map implementation, overlays, changes to protected reports, launcher, datasets or live operations.
 
 ## Progress and verification
 
-Bootstrap and source review complete. Next implement the route, deterministic tests and docs, verify latest head CI and record evidence on the PR. GitHub is authoritative here. The scratch environment cannot inspect the owner Mac checkout or run the Go toolchain. Check local status, untracked files and unpushed work before switching. Mac build and live acceptance remain open. No direct launch or restart authorized. FINISH required for promotion.
+Development build 1.21.0/v460 implements the endpoint, independent station lookups, shared public policy, bounded caches and fixture tests. Next reconcile docs, verify latest head CI and record evidence on the PR. GitHub is authoritative here. The scratch environment cannot inspect the owner Mac checkout or run the Go toolchain. Check local status, untracked files and unpushed work before switching. Mac build and live acceptance remain open. No direct launch or restart authorized. FINISH required for promotion.
 
 ## Preserved work
 

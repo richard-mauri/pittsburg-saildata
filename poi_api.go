@@ -39,9 +39,10 @@ var poiPaths = []string{poiStatusPath,poiCategoriesPath,poiBBoxPath,poiAttributi
 
 // Only literal paths and read methods bypass authentication. No wildcard,
 // decoded aliases, or normalization-based authorization.
-func poiPublicRequest(r *http.Request) bool {
+func publicMapRead(r *http.Request) bool {
  if r.Method!=http.MethodGet && r.Method!=http.MethodOptions {return false}
  if r.URL.RawPath!="" || r.URL.EscapedPath()!=r.URL.Path {return false}
+ if r.URL.Path == conditionsPath {return true}
  for _,p:=range poiPaths {if r.URL.Path==p{return true}}
  return false
 }
@@ -112,14 +113,20 @@ type poiService struct {
  websiteDigest string
  marine *marineLayer
  unavailable atomic.Bool
+ mapAdmission
+}
+type mapAdmission struct {
  slots chan struct{}
  mu sync.Mutex
  tokens float64
  last time.Time
  now func()time.Time
 }
+func newMapAdmission() mapAdmission {
+ return mapAdmission{slots:make(chan struct{},4),tokens:16,last:time.Now(),now:time.Now}
+}
 func newPOIService(reader poiSearcher,m poigrid.Manifest)*poiService{
- return &poiService{reader:reader,manifest:m,slots:make(chan struct{},4),tokens:16,last:time.Now(),now:time.Now}
+ return &poiService{reader:reader,manifest:m,mapAdmission:newMapAdmission()}
 }
 // The current attribution review and modification date apply ONLY to this
 // owner-verified immutable generation. Refreshes need explicit review and
@@ -156,7 +163,7 @@ func openPOIService(dir string)*poiService{
 }
 func(p *poiService)close(){if p.reader!=nil{_ = p.reader.Close()}}
 func(p *poiService)available()bool{return p.reader!=nil&&!p.unavailable.Load()}
-func(p *poiService)admit()bool{
+func(p *mapAdmission)admit()bool{
  select{case p.slots<-struct{}{}:default:return false}
  p.mu.Lock()
  now:=p.now();elapsed:=now.Sub(p.last).Seconds()
