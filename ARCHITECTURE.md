@@ -1,6 +1,6 @@
 # Mauri's Weather & Water Conditions — architecture contract
 
-Implemented architecture for the 1.21.0 source baseline, not a development history. Running binary version is checked separately. Inspect source and call sites before changing a contract. Historical experiments and superseded designs remain in Git and closed Issues/PRs.
+Implemented architecture for the 1.22.0 source baseline, not a development history. Running binary version is checked separately. Inspect source and call sites before changing a contract. Historical experiments and superseded designs remain in Git and closed Issues/PRs.
 
 ## Runtime and component ownership
 
@@ -52,7 +52,7 @@ Existing documented routes include `/report`, `/planning`, `/wind-readings`, `/w
 
 ## Server authorization and session handoff
 
-The production Go listener installs `NewSailingHTTPAuth(NewSailingSuiteGate())` and `ProtectWeather` before serving requests. All nonpublic routes, including unknown API paths, reports, weather/overlay data, marine-place JSON and local nautical tiles, are protected by default. The explicit public allowlist is health, welcome, activity.js, hero/tanner images, favicons and the exact unescaped numeric XYZ street tile path shape. The four exact POI GET/OPTIONS routes below are also exempt; no other map/API routes are exempt. `/suite/session` is a separately handled same-origin POST with bearer verification.
+The production Go listener installs `NewSailingHTTPAuth(NewSailingSuiteGate())` and `ProtectWeather` before serving requests. All nonpublic routes, including unknown API paths, reports, weather/overlay data, marine-place JSON and local nautical tiles, are protected by default. The explicit public allowlist is health, welcome, activity.js, hero/tanner images, favicons and the exact unescaped numeric XYZ street tile path shape. The four exact POI routes and `/api/conditions` below also exempt literal GET and OPTIONS requests; no other map/API routes are exempt. `/suite/session` is a separately handled same-origin POST with bearer verification.
 
 `sailing_suite_auth.go` validates strict 64-digit lowercase-hex bearer credentials against Homepage's fixed HTTPS profile endpoint using the trusted SailingGo Origin, bounded four-second client, no redirects and an 8192-byte JSON limit. The server accepts verified user/admin/Guest identities only; missing/rejected/expired identity gets 401 and verification failures get 503. Spoofed identity or browser-only flags cannot grant data access. The older standalone `ProtectAPI` helper is not the installed production guard.
 
@@ -110,6 +110,14 @@ See [DEVELOPMENT.md](DEVELOPMENT.md) for verification and owner acceptance, and 
 The unified scheduler admits both resources atomically under the same mutex, rechecking the fresh cache before each attempt. Waiting handlers hold neither a slot nor a token. A bounded 32-waiter pool shares one 4-second admission deadline across both resources; slot releases/cache insertion notify waiters, rate wait uses a timer for the next token. No FIFO guarantee or background workers. Duplicate in-flight requests remain rejected once resources are available. The 4-second bound derives from 32 waiters / 8 tokens per second, not a measured latency optimum; admission plus upstream work uses an 11-second context, with existing 10-second HTTP-client cap. Queue wait reduces remaining upstream time, leaving nominal headroom for the consumer's 12-second image deadline. Actual end-to-end delivery still depends on network/encoding and client cancellation. Rate 8/s, burst 16, slots 8, cache, auth, upstream policy and PNG validation unchanged; no retries.
 
 Following nautical tile conventions, X-Sailing-Street-Source (proxy, cache, upstream), X-Sailing-Street-Result and X-Sailing-Street-Admission-Ms identify actual origin result and total admission latency. Queue-full, queue-timeout (last blocked on slots), rate-wait-timeout (last blocked on tokens), duplicate-inflight and upstream-429 remain distinct 429 paths with existing error semantics (local 429 no-store/Retry-After 1). Cancellation before admission does no upstream work (408 if deliverable). Fresh cache hits bypass admission; successful results retain upstream-tile, upstream-not-modified, cache-revalidated and cache-hit. Diagnostic labels generated locally, not persisted in origin cache or forwarded from upstream. Browser/edge cached headers may reflect earlier origin responses. No new API, counters, logging, storage, CORS or UI changes.
+
+## Public point conditions (Issue #62)
+
+[GET /api/conditions](docs/CONDITIONS_API.md) uses the same literal path and method guard in ProtectWeather and activity accounting, the POI CORS implementation and its startup preview switch. Its separate admission budget uses the same limiter. No dependency on the POI dataset or Homepage. No user preferences, client credentials or activity coordinates enter the provider queries.
+
+The wind and current workers use the requested point independently. The wind worker probes distance-ordered candidates sequentially until the first fresh observation. The current worker uses the existing point scoring and distance cutoff. It uses the chart URL builder with UTC dates for today and tomorrow, separate six-minute and max/slack queries, and nullable fields to distinguish missing NOAA values from zeros. Present speed never comes from an event maximum. Protected report behavior stays separate.
+
+Two in-memory caches each hold up to 128 entries and coalesce identical in-flight loads. Cache the latest wind observation per station for one minute and predictions by station, bin, UTC day and interval for one hour. Failed loads expire after ten seconds. Recompute distance, age and sample selection per click. Metadata uses existing catalog caches. Responses use no-store. Each request has a nine-second collection deadline. A disconnected caller stops waiting. Any started shared loads finish under their own client timeouts with the admission slot held until both workers exit.
 
 ## Public POI API (Issue #51)
 

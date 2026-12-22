@@ -34,8 +34,8 @@ import (
 )
 
 const (
-	appVersion                      = "1.21.0"
-	buildVersion                    = "v459"
+	appVersion                      = "1.22.0"
+	buildVersion                    = "v461"
 	defaultWindStation              = "PSBC1"
 	windDistanceWarningNM           = 10.0
 	defaultCurrentDistanceWarningNM = 15.0
@@ -2071,6 +2071,7 @@ func runServer(
  poi := openPOIService(os.Getenv("SAILING_POI_GENERATION"))
  poi.disablePreviewOrigins = loadPOIPreviewsDisabled()
  defer poi.close()
+ mux.Handle(conditionsPath, newConditionsService(poi))
  for _, path := range poiPaths { mux.Handle(path, poi) }
  if reporter!=nil {
   mux.HandleFunc("/api/activity/ping",reporter.ping)
@@ -4102,7 +4103,7 @@ func runServer(
  handler:=http.Handler(mux)
  if reporter!=nil {
   handler=http.HandlerFunc(func(w http.ResponseWriter,r *http.Request){
-   if poiPublicRequest(r) { mux.ServeHTTP(w,r); return }
+   if publicMapRead(r) { mux.ServeHTTP(w,r); return }
    switch r.URL.Path {
    case "/health","/api/activity/ping","/api/activity/identity","/activity.js","/assets/hero.jpg","/assets/tanner.jpg","/assets/marine_places.json":
     mux.ServeHTTP(w,r);return
@@ -4336,6 +4337,10 @@ func previewCurrentStationForPoint(lat, lon float64) (*CurrentStation, error) {
 	if err != nil {
 		return nil, err
 	}
+	return selectPointCurrentStation(stations, lat, lon)
+}
+
+func selectPointCurrentStation(stations []CurrentStation, lat, lon float64) (*CurrentStation, error) {
 	if len(stations) == 0 {
 		return nil, fmt.Errorf("NOAA metadata returned no current prediction stations")
 	}
@@ -7567,13 +7572,7 @@ func buildCurrentPlanningHints(
 	return hints
 }
 
-func fetchChartCurrentPredictionsGMT(
-	station string,
-	bin int,
-	beginDate string,
-	endDate string,
-	interval string,
-) ([]CurrentPrediction, error) {
+func chartPredictionURL(station string, bin int, beginDate, endDate, interval string) string {
 	params := url.Values{}
 	params.Set("product", "currents_predictions")
 	params.Set("application", "pittsburg-saildata")
@@ -7588,9 +7587,19 @@ func fetchChartCurrentPredictionsGMT(
 		params.Set("bin", fmt.Sprintf("%d", bin))
 	}
 
+	return currentDataURL + "?" + params.Encode()
+}
+
+func fetchChartCurrentPredictionsGMT(
+	station string,
+	bin int,
+	beginDate string,
+	endDate string,
+	interval string,
+) ([]CurrentPrediction, error) {
 	req, err := http.NewRequest(
 		http.MethodGet,
-		currentDataURL+"?"+params.Encode(),
+		chartPredictionURL(station, bin, beginDate, endDate, interval),
 		nil,
 	)
 	if err != nil {
