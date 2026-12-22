@@ -8,7 +8,7 @@ One public, read-only GET for an explicitly selected point. Share the POI access
 
 ## Progress and verification
 
-Development build 1.21.0/v460 implements the endpoint, independent station lookups, shared public policy, bounded caches and fixture tests. Next reconcile docs, verify latest head CI and record evidence on the PR. GitHub is authoritative here. The scratch environment cannot inspect the owner Mac checkout or run the Go toolchain. Check local status, untracked files and unpushed work before switching. Mac build and live acceptance remain open. No direct launch or restart authorized. FINISH required for promotion.
+Development build 1.21.0/v460 implements the endpoint, independent station lookups, shared public policy, bounded caches and fixture tests. README, architecture, development checks and [API contract](docs/CONDITIONS_API.md) updated. The first runtime CI run failed because activity_test.go pinned the previous build. The assertion now expects v460 and still checks semantic 1.21.0. Check the PR for current CI and review status. Next verify the owner checkout and candidate behavior before FINISH. GitHub is authoritative here. The scratch environment cannot inspect the owner Mac checkout or run the Go toolchain. Check local status, untracked files and unpushed work before switching. Mac build and live acceptance remain open. No direct launch or restart authorized. FINISH required for promotion.
 
 ## Preserved work
 

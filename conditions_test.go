@@ -200,3 +200,56 @@ func TestConditionsStationCacheAndCancellation(t *testing.T) {
 	s.currentStations = func() ([]CurrentStation, error) { t.Error("current started"); return nil, nil }
 	s.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest("GET", conditionsQuery, nil).WithContext(ctx))
 }
+
+func TestConditionsRecomputeForEachClick(t *testing.T) {
+	s := fixtureConditions(&poiService{})
+	at := s.now()
+	ctx := context.Background()
+	first := s.wind(ctx, at, 38, -122)
+	next := s.wind(ctx, at.Add(time.Minute), 38.1, -122)
+	if first == nil || next == nil || first.StationID != next.StationID ||
+		first.DistanceNM == next.DistanceNM || next.AgeMinutes != 2 {
+		t.Fatal(first, next)
+	}
+	if w := s.wind(ctx, at.Add(currentWindMaxAge), 38, -122); w != nil {
+		t.Fatal("cached wind did not expire", w)
+	}
+	if c := s.current(ctx, at, 38, -122); c == nil {
+		t.Fatal("missing initial prediction")
+	}
+	if c := s.current(ctx, at.Add(5*time.Minute), 38, -122); c != nil {
+		t.Fatal("reused distant sample", c)
+	}
+}
+
+func TestConditionsInFlightCancellation(t *testing.T) {
+	s := fixtureConditions(&poiService{})
+	started, release := make(chan struct{}), make(chan struct{})
+	defer close(release)
+	s.windStations = func() ([]NDBCStation, error) {
+		close(started)
+		<-release
+		return nil, nil
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		s.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest("GET", conditionsQuery, nil).WithContext(ctx))
+	}()
+	select {
+	case <-started:
+	case <-time.After(2 * time.Second):
+		t.Fatal("lookup did not start")
+	}
+	cancel()
+	select {
+	case <-done:
+		if len(s.slots) != 1 {
+			t.Fatal("released admission while upstream work still active")
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("client remained blocked after cancellation")
+	}
+}
